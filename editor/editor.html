@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Gabby Editor</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <div class="editor-container">
+    <!-- Top macOS Style Toolbar -->
+    <header class="toolbar">
+      <div class="toolbar-section left">
+        <button id="btn-undo" class="tool-btn" title="Undo (Cmd+Z / Ctrl+Z)">
+          <svg viewBox="0 0 24 24"><path d="M3 7v6h6M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="btn-redo" class="tool-btn" title="Redo (Cmd+Shift+Z / Ctrl+Y)">
+          <svg viewBox="0 0 24 24"><path d="M21 7v6h-6M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="btn-clear" class="tool-btn" title="Clear All">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <!-- Center Annotation Tools -->
+      <div class="toolbar-section center">
+        <button id="tool-select" class="tool-btn active" data-tool="select" title="Move / Select">
+          <svg viewBox="0 0 24 24"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3zM13 13l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="toolbar-divider"></div>
+        <button id="tool-arrow" class="tool-btn" data-tool="arrow" title="Arrow">
+          <svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 11V5h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="tool-rect" class="tool-btn" data-tool="rect" title="Rectangle">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+        <button id="tool-ellipse" class="tool-btn" data-tool="ellipse" title="Oval">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+        <button id="tool-pen" class="tool-btn" data-tool="pen" title="Pen (Draw)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </button>
+        <button id="tool-text" class="tool-btn" data-tool="text" title="Add Text">
+          <svg viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="tool-highlight" class="tool-btn" data-tool="highlight" title="Highlighter (Freehand)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m9 11-6 6v3h3l6-6"/>
+            <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>
+            <path d="m18 8-4-4"/>
+          </svg>
+        </button>
+        <div class="tool-btn-wrapper">
+          <button id="tool-blur" class="tool-btn" data-tool="blur" title="Blur / Obfuscate">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22a7 7 0 0 0 7-7c0-4.3-7-11-7-11S5 10.7 5 15a7 7 0 0 0 7 7z"/>
+            </svg>
+          </button>
+          <div id="blur-popover" class="blur-popover" style="display: none;">
+            <div class="blur-popover-row">
+              <label for="blur-type" class="picker-label">Type</label>
+              <select id="blur-type">
+                <option value="gaussian" selected>Gaussian</option>
+                <option value="pixelate">Pixelate</option>
+              </select>
+            </div>
+            <div class="blur-popover-row">
+              <label for="blur-intensity" class="picker-label">Intensity</label>
+              <div class="intensity-slider-container">
+                <input type="range" id="blur-intensity" min="1" max="25" value="8">
+                <span id="blur-intensity-val">8px</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button id="tool-step" class="tool-btn" data-tool="step" title="Steps / Badges">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="16" font-size="12" font-family="sans-serif" font-weight="bold" text-anchor="middle" fill="currentColor">1</text></svg>
+        </button>
+        <button id="tool-crop" class="tool-btn" data-tool="crop" title="Crop Image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/></svg>
+        </button>
+        <div class="toolbar-divider"></div>
+        <div class="style-picker color-picker-group">
+          <div class="tb-color-picker-wrapper" title="Color Picker">
+            <button id="tb-custom-color-btn" class="tb-custom-color-btn active" style="background-color: #ff3b30;"></button>
+            <div id="tb-custom-color-popover" class="tb-custom-color-popover" style="display: none;"></div>
+          </div>
+        </div>
+        <div class="style-picker">
+          <select id="style-width" title="Stroke / Text Size">
+            <option value="3">Small</option>
+            <option value="6" selected>Medium</option>
+            <option value="12">Large</option>
+            <option value="20">Extra</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Right Action items -->
+      <div class="toolbar-section right">
+        <button id="btn-toggle-sidebar" class="tool-btn active" title="Toggle Sidebar (Cmd+\)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <line x1="15" y1="3" x2="15" y2="21"/>
+          </svg>
+        </button>
+        <div class="toolbar-divider"></div>
+        <button id="btn-import" class="action-btn outline">
+          <svg viewBox="0 0 24 24" class="btn-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12v9m0 0l-3-3m3 3l3-3M4 12V4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8"/></svg>
+          Import
+        </button>
+        <input type="file" id="file-import" accept="image/*" style="display: none;">
+        <button id="btn-copy" class="action-btn outline">
+          <svg viewBox="0 0 24 24" class="btn-icon"><rect x="9" y="9" width="13" height="13" rx="2" ry="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          Copy
+        </button>
+        <button id="btn-save" class="action-btn primary">
+          <svg viewBox="0 0 24 24" class="btn-icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Save Image
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-wrapper">
+      <!-- Editor Canvas Workspace -->
+      <main class="canvas-workspace">
+        <div id="canvas-container">
+          <canvas id="editor-canvas"></canvas>
+        </div>
+
+        <!-- Floating Crop Action HUD -->
+        <div id="crop-hud" class="crop-hud" style="display: none;">
+          <button id="btn-crop-cancel" class="hud-btn secondary">Cancel</button>
+          <button id="btn-crop-apply" class="hud-btn primary">Apply Crop</button>
+        </div>
+      </main>
+
+      <!-- Sidebar Customizer Panel -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h3>Social Backdrop</h3>
+        </div>
+
+        <div class="sidebar-scrollable-content">
+          <div class="sidebar-section">
+            <div class="setting-row">
+              <span class="setting-title">Enable Backdrop</span>
+              <label class="switch">
+                <input type="checkbox" id="bg-enable" checked>
+                <span class="slider round"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="sidebar-divider"></div>
+
+          <div class="sidebar-section" id="backdrop-customizer">
+          <span class="setting-title section-title">Gradient Presets</span>
+          <div class="gradient-grid">
+            <button class="grad-preset active" data-gradient="sunset" style="background: linear-gradient(135deg, #f53b57, #ff793f);"></button>
+            <button class="grad-preset" data-gradient="oceanic" style="background: linear-gradient(135deg, #05c46b, #0fbcf9);"></button>
+            <button class="grad-preset" data-gradient="aurora" style="background: linear-gradient(135deg, #2c3e50, #27ae60);"></button>
+            <button class="grad-preset" data-gradient="lavender" style="background: linear-gradient(135deg, #a55eea, #4b7bec);"></button>
+            <button class="grad-preset" data-gradient="darkglass" style="background: linear-gradient(135deg, #1e272e, #0fbcf9);"></button>
+            <button class="grad-preset" data-gradient="peach" style="background: linear-gradient(135deg, #ff9ff3, #feca57);"></button>
+            <button class="grad-preset" data-gradient="neon" style="background: radial-gradient(circle, #e056fd, #30336b);"></button>
+            <button class="grad-preset" data-gradient="carbon" style="background: linear-gradient(135deg, #2f3640, #181b22);"></button>
+            <!-- More beautiful gradient presets -->
+            <button class="grad-preset" data-gradient="cyberpunk" style="background: linear-gradient(135deg, #ff007f, #00f0ff);" title="Cyberpunk"></button>
+            <button class="grad-preset" data-gradient="royal" style="background: linear-gradient(135deg, #1a2a6c, #b21f1f);" title="Royal"></button>
+            <button class="grad-preset" data-gradient="forest" style="background: linear-gradient(135deg, #11998e, #38ef7d);" title="Forest"></button>
+            <button class="grad-preset" data-gradient="cotton" style="background: linear-gradient(135deg, #ff9a9e, #fecfef);" title="Cotton Candy"></button>
+          </div>
+
+          <!-- Plain Colors -->
+          <span class="setting-title section-title">Plain Colors</span>
+          <div class="plain-colors-grid">
+            <button class="color-preset-btn" data-color="#000000" style="background-color: #000000;" title="Black"></button>
+            <button class="color-preset-btn" data-color="#ffffff" style="background-color: #ffffff; border: 1px solid rgba(255,255,255,0.2);" title="White"></button>
+            <button class="color-preset-btn" data-color="#ff3b30" style="background-color: #ff3b30;" title="Red"></button>
+            <button class="color-preset-btn" data-color="#ff9500" style="background-color: #ff9500;" title="Orange"></button>
+            <button class="color-preset-btn" data-color="#ffcc00" style="background-color: #ffcc00;" title="Yellow"></button>
+            <button class="color-preset-btn" data-color="#34c759" style="background-color: #34c759;" title="Green"></button>
+            <button class="color-preset-btn" data-color="#007aff" style="background-color: #007aff;" title="Blue"></button>
+            <button class="color-preset-btn" data-color="#5856d6" style="background-color: #5856d6;" title="Purple"></button>
+            <button class="color-preset-btn" data-color="#1c1c1e" style="background-color: #1c1c1e;" title="Dark Gray"></button>
+            <button class="color-preset-btn" data-color="#8e8e93" style="background-color: #8e8e93;" title="Gray"></button>
+          </div>
+
+          <div class="sidebar-divider"></div>
+
+          <!-- Custom Gradient Selector -->
+          <span class="setting-title section-title">Custom Gradient</span>
+          <div class="custom-gradient-row">
+            <div class="custom-color-picker">
+              <input type="color" id="bg-color-1" value="#f53b57">
+            </div>
+            <svg class="arrow-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <div class="custom-color-picker">
+              <input type="color" id="bg-color-2" value="#ff793f">
+            </div>
+            <select id="bg-angle" class="custom-select">
+              <option value="45">45°</option>
+              <option value="90">90°</option>
+              <option value="135" selected>135°</option>
+              <option value="180">180°</option>
+              <option value="225">225°</option>
+              <option value="270">270°</option>
+            </select>
+          </div>
+
+          <div class="sidebar-divider"></div>
+
+          <!-- Glass Effect Settings -->
+          <div class="setting-row">
+            <span class="setting-title">Frosted Glass Frame</span>
+            <label class="switch">
+              <input type="checkbox" id="bg-glass">
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <div class="range-setting" id="glass-blur-setting" style="display: none; margin-top: 10px;">
+            <div class="range-labels">
+              <span class="setting-title">Glass Blur</span>
+              <span id="val-glass-blur" class="range-value">20px</span>
+            </div>
+            <input type="range" id="bg-glass-blur" min="0" max="40" value="20">
+          </div>
+
+          <!-- Window Frame Settings -->
+          <div class="setting-row" style="margin-top: 14px;">
+            <span class="setting-title">Browser Window Frame</span>
+            <label class="switch">
+              <input type="checkbox" id="bg-window-frame">
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <div class="sidebar-divider"></div>
+
+          <div class="range-setting">
+            <div class="range-labels">
+              <span class="setting-title">Padding</span>
+              <span id="val-padding" class="range-value">64px</span>
+            </div>
+            <input type="range" id="bg-padding" min="16" max="128" value="64">
+          </div>
+
+          <div class="range-setting">
+            <div class="range-labels">
+              <span class="setting-title">Image Scale</span>
+              <span id="val-image-scale" class="range-value">100%</span>
+            </div>
+            <input type="range" id="bg-image-scale" min="20" max="100" value="100">
+          </div>
+
+          <div class="range-setting">
+            <div class="range-labels">
+              <span class="setting-title">Corner Radius</span>
+              <span id="val-corners" class="range-value">12px</span>
+            </div>
+            <input type="range" id="bg-corners" min="0" max="32" value="12">
+          </div>
+
+          <div class="range-setting">
+            <div class="range-labels">
+              <span class="setting-title">Shadow Blur</span>
+              <span id="val-shadow" class="range-value">30px</span>
+            </div>
+            <input type="range" id="bg-shadow" min="0" max="60" value="30">
+          </div>
+
+          <div class="setting-row" style="margin-top: 14px;">
+            <span class="setting-title">Ambient Shadow Glow</span>
+            <label class="switch">
+              <input type="checkbox" id="bg-ambient-glow" checked>
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <div class="range-setting" style="margin-top: 14px;">
+            <div class="range-labels">
+              <span class="setting-title">Noise Grain</span>
+              <span id="val-noise" class="range-value">0%</span>
+            </div>
+            <input type="range" id="bg-noise" min="0" max="20" value="0">
+          </div>
+
+          <div class="select-setting" style="margin-top: 14px;">
+            <span class="setting-title" style="display: block; margin-bottom: 6px;">Grid Pattern</span>
+            <select id="bg-grid-type" class="custom-select" style="width: 100%;">
+              <option value="none" selected>None</option>
+              <option value="dots">Dotted Grid</option>
+              <option value="lines">Line Grid</option>
+            </select>
+          </div>
+
+          <div class="sidebar-divider"></div>
+
+          <!-- Watermark Settings -->
+          <div class="setting-row">
+            <span class="setting-title">Enable Watermark</span>
+            <label class="switch">
+              <input type="checkbox" id="bg-watermark" checked>
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <div id="watermark-settings" style="display: block; margin-top: 10px;">
+            <div class="range-setting" style="margin-top: 6px;">
+              <span class="setting-title" style="margin-bottom: 4px; display: block;">Watermark Text</span>
+              <input type="text" id="watermark-text" class="custom-select" style="text-align: left; width: 100%;" value="gabby.screenshot.extension">
+            </div>
+            <div class="range-setting" style="margin-top: 10px;">
+              <div class="range-labels">
+                <span class="setting-title">Opacity</span>
+                <span id="val-watermark-opacity" class="range-value">40%</span>
+              </div>
+              <input type="range" id="watermark-opacity" min="10" max="100" value="40">
+            </div>
+          </div>
+
+          <div class="sidebar-divider"></div>
+
+          <!-- Aspect Ratio Selector -->
+          <div class="select-setting" style="margin-bottom: 24px;">
+            <span class="setting-title" style="display: block; margin-bottom: 6px;">Canvas Ratio</span>
+            <select id="bg-ratio" class="custom-select" style="width: 100%;">
+              <option value="auto" selected>Auto (Fit)</option>
+              <option value="1:1">1:1 (Square)</option>
+              <option value="16:9">16:9 (Widescreen)</option>
+              <option value="4:3">4:3 (Standard)</option>
+              <option value="3:2">3:2 (Classic)</option>
+              <option value="16:10">16:10 (Display)</option>
+            </select>
+          </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <!-- Drag & Drop Overlay -->
+    <div id="drag-drop-overlay" class="drag-drop-overlay" style="display: none;">
+      <div class="drag-drop-content">
+        <svg class="drag-drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <h3>Drop image here to import</h3>
+        <p>You can replace the background or add it as a new layer</p>
+      </div>
+    </div>
+    </div>
+  </div>
+  <!-- Import Options Modal -->
+  <div id="import-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Import Photo</h3>
+        <button class="modal-close-btn" id="import-modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-subtitle">How would you like to add this photo to the editor?</p>
+        
+        <div class="import-options">
+          <button class="import-option-card" id="btn-import-overlay">
+            <div class="option-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            </div>
+            <div class="option-details">
+              <span class="option-title">Insert into current canvas</span>
+              <span class="option-desc">Adds the image as a new movable and resizable layer on top of your current canvas.</span>
+            </div>
+          </button>
+          
+          <button class="import-option-card" id="btn-import-bg">
+            <div class="option-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+            </div>
+            <div class="option-details">
+              <span class="option-title">Replace current screenshot</span>
+              <span class="option-desc">Replaces the main screenshot under edit with this photo. You can choose to keep or clear your current annotations.</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="import-subsettings" id="bg-import-settings">
+          <label class="checkbox-container">
+            <input type="checkbox" id="chk-clear-annotations" checked>
+            <span class="checkmark"></span>
+            Clear existing annotations (replace option only)
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-btn outline" id="btn-import-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="editor.js"></script>
+</body>
+</html>

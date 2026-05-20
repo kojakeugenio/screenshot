@@ -1,0 +1,1075 @@
+/* Area Capture Overlay */
+.cleanshot-overlay-canvas {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 2147483647 !important;
+  cursor: crosshair !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* Magnifier Glass */
+.cleanshot-magnifier {
+  position: fixed !important;
+  width: 120px !important;
+  height: 120px !important;
+  border-radius: 50% !important;
+  border: 3px solid #ffffff !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
+  pointer-events: none !important;
+  z-index: 2147483647 !important;
+  display: none;
+  background-repeat: no-repeat !important;
+  overflow: hidden !important;
+}
+
+.cleanshot-magnifier-crosshair {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 100% !important;
+  height: 1px !important;
+  background-color: rgba(0, 198, 255, 0.6) !important;
+  transform: translate(-50%, -50%) !important;
+}
+
+.cleanshot-magnifier-crosshair-v {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 1px !important;
+  height: 100% !important;
+  background-color: rgba(0, 198, 255, 0.6) !important;
+  transform: translate(-50%, -50%) !important;
+}
+
+.cleanshot-magnifier-info {
+  position: absolute !important;
+  bottom: 8px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  background: rgba(0, 0, 0, 0.75) !important;
+  color: #ffffff !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+  white-space: nowrap !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Dimension Guide */
+.cleanshot-dimension-label {
+  position: absolute !important;
+  background: rgba(24, 24, 28, 0.95) !important;
+  color: #ffffff !important;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  padding: 4px 8px !important;
+  border-radius: 4px !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+  pointer-events: none !important;
+  z-index: 2147483647 !important;
+  white-space: nowrap !important;
+  transform: translateX(-50%) !important;
+}
+
+/* Quick Access Overlay Stack Container */
+.cleanshot-qa-stack-container {
+  position: fixed !important;
+  bottom: 24px !important;
+  left: 24px !important;
+  display: flex !important;
+  flex-direction: column-reverse !important;
+  gap: 16px !important;
+  z-index: 2147483640 !important;
+  pointer-events: none !important;
+}
+
+/* Individual Card (more square) */
+.cleanshot-quick-access {
+  width: 170px !important;
+  height: 125px !important;
+  pointer-events: auto !important;
+  opacity: 0 !important;
+  transform: translateX(-240px) !important;
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  overflow: hidden !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  cursor: pointer !important;
+}
+
+.cleanshot-quick-access.show {
+  opacity: 1 !important;
+  transform: translateX(0) !important;
+}
+
+/* Overlay Backdrop (Hidden by default, shown on hover) */
+.cleanshot-qa-overlay {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: rgba(0, 0, 0, 0.25) !important;
+  backdrop-filter: blur(5px) !important;
+  -webkit-backdrop-filter: blur(5px) !important;
+  opacity: 0 !important;
+  transition: opacity 0.2s ease !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+
+.cleanshot-quick-access:hover .cleanshot-qa-overlay {
+  opacity: 1 !important;
+}
+
+/* Corner Circular Buttons */
+.cleanshot-qa-circle-btn {
+  position: absolute !important;
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 50% !important;
+  background-color: #e8e5df !important;
+  border: none !important;
+  color: #3a352f !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+  transition: background-color 0.15s, transform 0.1s !important;
+  padding: 0 !important;
+}
+
+.cleanshot-qa-circle-btn:hover {
+  background-color: #ffffff !important;
+  transform: scale(1.08) !important;
+}
+
+.cleanshot-qa-circle-btn:active {
+  transform: scale(0.95) !important;
+}
+
+.cleanshot-qa-circle-btn svg {
+  width: 13px !important;
+  height: 13px !important;
+  display: block !important;
+  pointer-events: none !important;
+}
+
+/* Position Corner Buttons */
+.cleanshot-qa-circle-btn.pin {
+  top: 8px !important;
+  right: 8px !important;
+}
+
+.cleanshot-qa-circle-btn.close {
+  top: 8px !important;
+  left: 8px !important;
+}
+
+.cleanshot-qa-circle-btn.edit {
+  bottom: 8px !important;
+  left: 8px !important;
+}
+
+.cleanshot-qa-circle-btn.upload {
+  bottom: 8px !important;
+  right: 8px !important;
+}
+
+/* Center Pill Actions Wrapper */
+.cleanshot-qa-center-actions {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Pill Buttons */
+.cleanshot-qa-pill-btn {
+  width: 65px !important;
+  height: 24px !important;
+  border-radius: 12px !important;
+  background-color: #e8e5df !important;
+  border: none !important;
+  color: #3a352f !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2) !important;
+  transition: background-color 0.15s, transform 0.1s !important;
+  padding: 0 !important;
+}
+
+.cleanshot-qa-pill-btn:hover {
+  background-color: #ffffff !important;
+  transform: scale(1.05) !important;
+}
+
+.cleanshot-qa-pill-btn:active {
+  transform: scale(0.95) !important;
+}
+
+/* Pinned Windows */
+.cleanshot-pinned-window {
+  position: fixed !important;
+  z-index: 2147483600 !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4) !important;
+  border-radius: 8px !important;
+  background-color: #121214 !important;
+  overflow: hidden !important;
+  cursor: move !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.cleanshot-pinned-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  pointer-events: none !important;
+  display: block !important;
+}
+
+.cleanshot-pinned-close-btn {
+  position: absolute !important;
+  top: 6px !important;
+  right: 6px !important;
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50% !important;
+  background: rgba(18, 18, 20, 0.8) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  opacity: 0 !important;
+  transition: opacity 0.2s !important;
+}
+
+.cleanshot-pinned-window:hover .cleanshot-pinned-close-btn {
+  opacity: 1 !important;
+}
+
+.cleanshot-pinned-close-btn:hover {
+  background: #ef4444 !important;
+}
+
+.cleanshot-pinned-close-btn svg {
+  width: 8px !important;
+  height: 8px !important;
+}
+
+/* Screen Recording visual overlay */
+.cleanshot-rec-overlay {
+  position: fixed !important;
+  bottom: 24px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  background: rgba(24, 24, 28, 0.92) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
+  padding: 8px 16px !important;
+  border-radius: 30px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  z-index: 2147483630 !important;
+  color: #ffffff !important;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+.cleanshot-rec-dot {
+  width: 10px !important;
+  height: 10px !important;
+  background-color: #ef4444 !important;
+  border-radius: 50% !important;
+  animation: pulse-recording 1s infinite alternate !important;
+}
+
+@keyframes pulse-recording {
+  from { opacity: 0.3; }
+  to { opacity: 1; }
+}
+
+.cleanshot-rec-timer {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  font-family: monospace !important;
+  min-width: 50px !important;
+}
+
+.cleanshot-rec-btn {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: none !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 4px 12px !important;
+  border-radius: 20px !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  transition: background-color 0.15s !important;
+}
+
+.cleanshot-rec-btn:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+}
+
+.cleanshot-rec-btn-stop {
+  background: #ef4444 !important;
+}
+
+.cleanshot-rec-btn-stop:hover {
+  background: #dc2626 !important;
+}
+
+/* Countdown Overlay */
+.cleanshot-countdown {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  font-size: 120px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  text-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
+  z-index: 2147483647 !important;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+  pointer-events: none !important;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s !important;
+}
+
+.cleanshot-countdown.tick {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.1) !important;
+}
+
+/* Scrolling HUD */
+.cleanshot-scroll-hud {
+  position: fixed !important;
+  bottom: 30px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  background: rgba(24, 24, 28, 0.95) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  box-shadow: 0 10px 45px rgba(0, 0, 0, 0.5) !important;
+  padding: 10px 20px !important;
+  border-radius: 30px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 16px !important;
+  z-index: 2147483640 !important;
+  color: #ffffff !important;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+.cleanshot-scroll-hud-status {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.cleanshot-scroll-hud-height {
+  font-size: 11px !important;
+  color: #a1a1aa !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  padding: 2px 8px !important;
+  border-radius: 12px !important;
+  font-family: monospace !important;
+}
+
+.cleanshot-scroll-btn {
+  border: none !important;
+  padding: 6px 16px !important;
+  border-radius: 20px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: background 0.15s !important;
+}
+
+.cleanshot-scroll-btn-done {
+  background: #007aff !important;
+  color: #ffffff !important;
+}
+
+.cleanshot-scroll-btn-done:hover {
+  background: #0062cc !important;
+}
+
+.cleanshot-scroll-btn-cancel {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+
+.cleanshot-scroll-btn-cancel:hover {
+  background: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Scroll Capture Column Guide */
+.cleanshot-scroll-guide {
+  position: fixed !important;
+  border: 2px dashed rgba(0, 122, 255, 0.6) !important;
+  background: rgba(0, 122, 255, 0.04) !important;
+  pointer-events: none !important;
+  z-index: 2147483630 !important;
+  box-sizing: border-box !important;
+}
+
+/* Real-time Scrolling Preview Panel */
+.cleanshot-scroll-preview-panel {
+  position: fixed !important;
+  right: 30px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 120px !important;
+  height: 240px !important;
+  background: rgba(24, 24, 28, 0.95) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4) !important;
+  padding: 8px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  z-index: 2147483641 !important;
+  color: #ffffff !important;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+.cleanshot-scroll-preview-title {
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  color: #a1a1aa !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.5px !important;
+}
+
+.cleanshot-scroll-preview-container {
+  width: 100% !important;
+  flex: 1 !important;
+  border-radius: 6px !important;
+  background: #000000 !important;
+  overflow-y: auto !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: flex-start !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 4px !important;
+}
+
+.cleanshot-scroll-preview-canvas {
+  width: 100% !important;
+  height: auto !important;
+  display: block !important;
+}
+
+/* Screen recording border for area capture */
+.cleanshot-recording-border {
+  position: fixed !important;
+  border: 2px dashed #ef4444 !important;
+  pointer-events: none !important;
+  z-index: 2147483640 !important;
+  box-sizing: border-box !important;
+}
+
+/* --- FLOATING UI WIDGET SYSTEM --- */
+
+.cleanshot-floating-ui {
+  position: fixed !important;
+  z-index: 2147483642 !important; /* Slightly below capture canvas, above normal pages */
+  display: flex !important;
+  align-items: center !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif !important;
+  user-select: none !important;
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 8px !important; /* Separation gap between Badge and Toolbar */
+}
+
+/* --- PositionSnapping and Transforms per Side (Bypass when Dragging) --- */
+
+.cleanshot-floating-ui[data-side="right"]:not(.cleanshot-dragging) {
+  right: 0 !important;
+  left: auto !important;
+  transform: translateY(-50%) !important;
+}
+.cleanshot-floating-ui[data-side="right"] {
+  flex-direction: row-reverse !important;
+}
+
+.cleanshot-floating-ui[data-side="left"]:not(.cleanshot-dragging) {
+  left: 0 !important;
+  right: auto !important;
+  transform: translateY(-50%) !important;
+}
+.cleanshot-floating-ui[data-side="left"] {
+  flex-direction: row !important;
+}
+
+.cleanshot-floating-ui[data-side="top"]:not(.cleanshot-dragging) {
+  top: 0 !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
+}
+.cleanshot-floating-ui[data-side="top"] {
+  flex-direction: column !important;
+}
+
+.cleanshot-floating-ui[data-side="bottom"]:not(.cleanshot-dragging) {
+  bottom: 0 !important;
+  top: auto !important;
+  transform: translateX(-50%) !important;
+}
+.cleanshot-floating-ui[data-side="bottom"] {
+  flex-direction: column-reverse !important;
+}
+
+/* --- Minimized Badge Orientation Styling --- */
+
+.cleanshot-floating-badge {
+  background: rgba(10, 10, 12, 0.72) !important;
+  backdrop-filter: blur(20px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.15) !important;
+  cursor: grab !important;
+  display: flex !important;
+  align-items: center !important;
+  position: relative !important;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* Neon Gradient border effect */
+.cleanshot-floating-badge::before {
+  content: '' !important;
+  position: absolute !important;
+  top: -1px !important;
+  left: -1px !important;
+  right: -1px !important;
+  bottom: -1px !important;
+  background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899) !important;
+  z-index: -1 !important;
+  opacity: 0.3 !important;
+  transition: opacity 0.25s ease !important;
+}
+
+.cleanshot-floating-badge:hover::before {
+  opacity: 0.65 !important;
+}
+
+/* Vertical orientations (Left & Right Sides) */
+.cleanshot-floating-ui[data-side="left"] .cleanshot-floating-badge,
+.cleanshot-floating-ui[data-side="right"] .cleanshot-floating-badge {
+  flex-direction: column !important;
+  width: 30px !important;
+  height: auto !important;
+  padding: 10px 0 !important;
+  gap: 6px !important;
+}
+
+/* Horizontal orientations (Top & Bottom Sides) */
+.cleanshot-floating-ui[data-side="top"] .cleanshot-floating-badge,
+.cleanshot-floating-ui[data-side="bottom"] .cleanshot-floating-badge {
+  flex-direction: row !important;
+  height: 30px !important;
+  width: auto !important;
+  padding: 0 10px 0 8px !important;
+  gap: 6px !important;
+}
+
+/* Right side: flat right edge, rounded left edge */
+.cleanshot-floating-ui[data-side="right"] .cleanshot-floating-badge {
+  border-radius: 12px 0 0 12px !important;
+  border-right: none !important;
+}
+.cleanshot-floating-ui[data-side="right"] .cleanshot-floating-badge::before {
+  border-radius: 12px 0 0 12px !important;
+  right: 0 !important;
+}
+
+/* Left side: flat left edge, rounded right edge */
+.cleanshot-floating-ui[data-side="left"] .cleanshot-floating-badge {
+  border-radius: 0 12px 12px 0 !important;
+  border-left: none !important;
+}
+.cleanshot-floating-ui[data-side="left"] .cleanshot-floating-badge::before {
+  border-radius: 0 12px 12px 0 !important;
+  left: 0 !important;
+}
+
+/* Top side: flat top edge, rounded bottom edge */
+.cleanshot-floating-ui[data-side="top"] .cleanshot-floating-badge {
+  border-radius: 0 0 12px 12px !important;
+  border-top: none !important;
+}
+.cleanshot-floating-ui[data-side="top"] .cleanshot-floating-badge::before {
+  border-radius: 0 0 12px 12px !important;
+  top: 0 !important;
+}
+
+/* Bottom side: flat bottom edge, rounded top edge */
+.cleanshot-floating-ui[data-side="bottom"] .cleanshot-floating-badge {
+  border-radius: 12px 12px 0 0 !important;
+  border-bottom: none !important;
+}
+.cleanshot-floating-ui[data-side="bottom"] .cleanshot-floating-badge::before {
+  border-radius: 12px 12px 0 0 !important;
+  bottom: 0 !important;
+}
+
+/* Hover effect with sliding out drawer feel */
+.cleanshot-floating-badge:hover {
+  background: rgba(18, 18, 22, 0.85) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
+}
+
+.cleanshot-floating-ui[data-side="right"]:not(.cleanshot-dragging) .cleanshot-floating-badge:hover {
+  transform: translateX(-4px) !important;
+}
+.cleanshot-floating-ui[data-side="left"]:not(.cleanshot-dragging) .cleanshot-floating-badge:hover {
+  transform: translateX(4px) !important;
+}
+.cleanshot-floating-ui[data-side="top"]:not(.cleanshot-dragging) .cleanshot-floating-badge:hover {
+  transform: translateY(4px) !important;
+}
+.cleanshot-floating-ui[data-side="bottom"]:not(.cleanshot-dragging) .cleanshot-floating-badge:hover {
+  transform: translateY(-4px) !important;
+}
+
+.cleanshot-floating-ui.cleanshot-dragging .cleanshot-floating-badge {
+  cursor: grabbing !important;
+  background: rgba(99, 102, 241, 0.25) !important;
+  border-color: #6366f1 !important;
+  border-radius: 9999px !important;
+  border-right: 1px solid #6366f1 !important;
+  border-left: 1px solid #6366f1 !important;
+}
+.cleanshot-floating-ui.cleanshot-dragging .cleanshot-floating-badge::before {
+  border-radius: 9999px !important;
+  top: -1px !important;
+  left: -1px !important;
+  right: -1px !important;
+  bottom: -1px !important;
+}
+
+/* Grip dots */
+.cleanshot-floating-grip {
+  display: flex !important;
+  opacity: 0.3 !important;
+  transition: opacity 0.2s ease, transform 0.2s ease !important;
+}
+
+.cleanshot-floating-ui[data-side="left"] .cleanshot-floating-grip,
+.cleanshot-floating-ui[data-side="right"] .cleanshot-floating-grip {
+  flex-direction: column !important;
+  gap: 3px !important;
+}
+
+.cleanshot-floating-ui[data-side="top"] .cleanshot-floating-grip,
+.cleanshot-floating-ui[data-side="bottom"] .cleanshot-floating-grip {
+  flex-direction: row !important;
+  gap: 3px !important;
+}
+
+.cleanshot-floating-grip span {
+  width: 3px !important;
+  height: 3px !important;
+  background-color: #ffffff !important;
+  border-radius: 50% !important;
+  display: block !important;
+}
+
+.cleanshot-floating-grip span:nth-child(n+4) {
+  display: none !important;
+}
+
+.cleanshot-floating-badge:hover .cleanshot-floating-grip {
+  opacity: 0.75 !important;
+  transform: scale(1.1) !important;
+}
+
+/* Logo icon styling */
+.cleanshot-floating-logo {
+  width: 16px !important;
+  height: 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: transform 0.2s ease !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  position: relative !important;
+}
+
+.cleanshot-floating-logo img {
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 4px !important;
+  display: block !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+}
+
+.cleanshot-floating-badge:hover .cleanshot-floating-logo {
+  transform: scale(1.05) !important;
+}
+
+/* Name text styling (Vertical and Horizontal rules) */
+.cleanshot-floating-name {
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  line-height: 1 !important;
+  opacity: 0.8 !important;
+  transition: opacity 0.2s ease !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.12em !important;
+  white-space: nowrap !important;
+}
+
+.cleanshot-floating-ui[data-side="left"] .cleanshot-floating-name,
+.cleanshot-floating-ui[data-side="right"] .cleanshot-floating-name {
+  writing-mode: vertical-rl !important;
+  text-orientation: mixed !important;
+  margin: 6px 0 !important;
+}
+
+.cleanshot-floating-ui[data-side="top"] .cleanshot-floating-name,
+.cleanshot-floating-ui[data-side="bottom"] .cleanshot-floating-name {
+  writing-mode: horizontal-tb !important;
+  margin: 0 !important;
+}
+
+.cleanshot-floating-badge:hover .cleanshot-floating-name {
+  opacity: 1 !important;
+}
+
+/* --- Toolbar Container Layouts --- */
+.cleanshot-floating-toolbar {
+  display: flex !important;
+  gap: 6px !important;
+  background: rgba(10, 10, 12, 0.72) !important;
+  backdrop-filter: blur(20px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  padding: 6px !important;
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 1px rgba(255, 255, 255, 0.15) !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  pointer-events: auto !important;
+  border-radius: 16px !important;
+}
+
+/* Vertical toolbar for sides */
+.cleanshot-floating-ui[data-side="left"] .cleanshot-floating-toolbar,
+.cleanshot-floating-ui[data-side="right"] .cleanshot-floating-toolbar {
+  flex-direction: column !important;
+}
+
+/* Horizontal toolbar for top/bottom */
+.cleanshot-floating-ui[data-side="top"] .cleanshot-floating-toolbar,
+.cleanshot-floating-ui[data-side="bottom"] .cleanshot-floating-toolbar {
+  flex-direction: row !important;
+}
+
+/* --- Minimized / Expanded Transition States --- */
+
+.cleanshot-floating-ui.cleanshot-minimized .cleanshot-floating-toolbar {
+  width: 0 !important;
+  height: 0 !important;
+  padding: 0 !important;
+  border-width: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+
+.cleanshot-floating-ui.cleanshot-expanded .cleanshot-floating-toolbar {
+  width: auto !important;
+  height: auto !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+/* --- Toolbar Buttons --- */
+.cleanshot-floating-tool {
+  position: relative !important;
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+  border: none !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: rgba(255, 255, 255, 0.85) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.cleanshot-floating-tool svg {
+  width: 18px !important;
+  height: 18px !important;
+  stroke-width: 2.1 !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  transition: transform 0.2s ease !important;
+}
+
+.cleanshot-floating-tool:hover {
+  background: rgba(255, 255, 255, 0.15) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+  transform: translateY(-1px) !important;
+}
+
+.cleanshot-floating-tool:hover svg {
+  transform: scale(1.04) !important;
+}
+
+.cleanshot-floating-tool:active {
+  transform: translateY(0) scale(0.96) !important;
+  background: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* --- Dynamic Side-Specific Tooltips --- */
+.cleanshot-floating-tooltip {
+  position: absolute !important;
+  background: rgba(20, 20, 24, 0.95) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  padding: 5px 10px !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  transition: opacity 0.15s ease, transform 0.15s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  z-index: 2147483645 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.cleanshot-floating-tooltip::after {
+  content: '' !important;
+  position: absolute !important;
+  border-width: 5px !important;
+  border-style: solid !important;
+}
+
+/* 1. Snapped to Right Side: Tooltip displays on the Left */
+.cleanshot-floating-ui[data-side="right"] .cleanshot-floating-tooltip {
+  right: calc(100% + 12px) !important;
+  left: auto !important;
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translateY(-50%) translateX(-4px) scale(0.95) !important;
+}
+.cleanshot-floating-ui[data-side="right"] .cleanshot-floating-tool:hover .cleanshot-floating-tooltip {
+  opacity: 1 !important;
+  transform: translateY(-50%) translateX(0) scale(1) !important;
+}
+.cleanshot-floating-ui[data-side="right"] .cleanshot-floating-tooltip::after {
+  border-color: transparent transparent transparent rgba(20, 20, 24, 0.95) !important;
+  top: 50% !important;
+  left: 100% !important;
+  transform: translateY(-50%) !important;
+}
+
+/* 2. Snapped to Left Side: Tooltip displays on the Right */
+.cleanshot-floating-ui[data-side="left"] .cleanshot-floating-tooltip {
+  left: calc(100% + 12px) !important;
+  right: auto !important;
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translateY(-50%) translateX(4px) scale(0.95) !important;
+}
+.cleanshot-floating-ui[data-side="left"] .cleanshot-floating-tool:hover .cleanshot-floating-tooltip {
+  opacity: 1 !important;
+  transform: translateY(-50%) translateX(0) scale(1) !important;
+}
+.cleanshot-floating-ui[data-side="left"] .cleanshot-floating-tooltip::after {
+  border-color: transparent rgba(20, 20, 24, 0.95) transparent transparent !important;
+  top: 50% !important;
+  right: 100% !important;
+  left: auto !important;
+  transform: translateY(-50%) !important;
+}
+
+/* 3. Snapped to Top Side: Tooltip displays on the Bottom */
+.cleanshot-floating-ui[data-side="top"] .cleanshot-floating-tooltip {
+  top: calc(100% + 12px) !important;
+  bottom: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) translateY(4px) scale(0.95) !important;
+}
+.cleanshot-floating-ui[data-side="top"] .cleanshot-floating-tool:hover .cleanshot-floating-tooltip {
+  opacity: 1 !important;
+  transform: translateX(-50%) translateY(0) scale(1) !important;
+}
+.cleanshot-floating-ui[data-side="top"] .cleanshot-floating-tooltip::after {
+  border-color: transparent transparent rgba(20, 20, 24, 0.95) transparent !important;
+  bottom: 100% !important;
+  top: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+
+/* 4. Snapped to Bottom Side: Tooltip displays on the Top */
+.cleanshot-floating-ui[data-side="bottom"] .cleanshot-floating-tooltip {
+  bottom: calc(100% + 12px) !important;
+  top: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) translateY(-4px) scale(0.95) !important;
+}
+.cleanshot-floating-ui[data-side="bottom"] .cleanshot-floating-tool:hover .cleanshot-floating-tooltip {
+  opacity: 1 !important;
+  transform: translateX(-50%) translateY(0) scale(1) !important;
+}
+.cleanshot-floating-ui[data-side="bottom"] .cleanshot-floating-tooltip::after {
+  border-color: rgba(20, 20, 24, 0.95) transparent transparent transparent !important;
+  top: 100% !important;
+  bottom: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+
+/* Tooltip Shortcut formatting */
+.cleanshot-tooltip-shortcut {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 1px 4px !important;
+  border-radius: 3px !important;
+  font-size: 9px !important;
+  color: #a1a1aa !important;
+}
+
+/* Drag indicator guide line styling */
+.cleanshot-floating-ui.cleanshot-dragging {
+  opacity: 0.8 !important;
+}
+
+/* Pulsing red indicator for recording icons */
+.pulse-red {
+  color: #ef4444 !important;
+  fill: #ef4444 !important;
+  animation: cleanshot-pulse 1.5s infinite alternate !important;
+}
+
+.cleanshot-floating-tool:hover .pulse-red {
+  color: #ffffff !important;
+  fill: #ffffff !important;
+}
+
+@keyframes cleanshot-pulse {
+  0% { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+
+/* --- SCREEN RECORDING PREP PANEL --- */
+.cleanshot-prep-panel-wrapper button:hover {
+  filter: brightness(1.1);
+}
+.cleanshot-prep-panel-wrapper #cleanshot-prep-close:hover {
+  color: #f4f4f5 !important;
+}
+.cleanshot-toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+}
+.cleanshot-toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.cleanshot-toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(255, 255, 255, 0.15);
+  transition: .2s;
+  border-radius: 20px;
+}
+.cleanshot-toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 14px;
+  width: 14px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: .2s;
+  border-radius: 50%;
+}
+.cleanshot-toggle-switch input:checked + .cleanshot-toggle-slider {
+  background-color: #3b82f6;
+}
+.cleanshot-toggle-switch input:checked + .cleanshot-toggle-slider:before {
+  transform: translateX(16px);
+}
+@keyframes cleanshotPulse {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.2); opacity: 0.7; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes cleanshotFadeIn {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
