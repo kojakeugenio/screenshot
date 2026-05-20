@@ -1,4 +1,9 @@
+<p align="center">
+  <img src="gabbyScreenshot-logo.png" alt="Gabby Logo" width="128" style="border-radius: 28px;" />
+</p>
+
 # Gabby: Full Page Screenshot & Screen recorder
+
 
 Gabby is a lightweight Chrome extension for full page screenshots, screen recording, image annotation, and offline text extraction. It runs 100 percent locally in your browser, requiring no accounts, no server uploads, and no external tracking.
 
