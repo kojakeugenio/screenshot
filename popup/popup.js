@@ -29,10 +29,6 @@ document.addEventListener('DOMContentLoaded', () => {
     triggerCapture('record-area');
   });
 
-  document.getElementById('capture-ocr').addEventListener('click', () => {
-    triggerCapture('capture-ocr');
-  });
-
   document.getElementById('capture-fullpage').addEventListener('click', () => {
     triggerCapture('capture-fullpage');
   });

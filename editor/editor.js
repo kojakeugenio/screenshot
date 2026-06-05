@@ -49,6 +49,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let bgWatermark = true;
   let watermarkText = 'gabby.screenshot.extension';
   let watermarkOpacity = 40;
+  let watermarkPosition = 'bottom-right';
+  let watermarkSize = 12;
   let bgRatio = 'auto';
   let bgAlignment = 'middle-center';
 
@@ -156,6 +158,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const sliderWatermarkOpacity = document.getElementById('watermark-opacity');
   const valWatermarkOpacity = document.getElementById('val-watermark-opacity');
   const divWatermarkSettings = document.getElementById('watermark-settings');
+  const selectWatermarkPosition = document.getElementById('watermark-position');
+  const sliderWatermarkSize = document.getElementById('watermark-size');
+  const valWatermarkSize = document.getElementById('val-watermark-size');
 
   // --- SETTINGS STORAGE ENGINE ---
   function saveEditorSettings() {
@@ -178,6 +183,8 @@ document.addEventListener('DOMContentLoaded', () => {
       bgWatermark,
       watermarkText,
       watermarkOpacity,
+      watermarkPosition,
+      watermarkSize,
       bgRatio,
       bgAlignment,
       color,
@@ -232,6 +239,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (settings.bgWatermark !== undefined) bgWatermark = settings.bgWatermark;
     if (settings.watermarkText !== undefined) watermarkText = settings.watermarkText;
     if (settings.watermarkOpacity !== undefined) watermarkOpacity = settings.watermarkOpacity;
+    if (settings.watermarkPosition !== undefined) watermarkPosition = settings.watermarkPosition;
+    if (settings.watermarkSize !== undefined) watermarkSize = settings.watermarkSize;
     if (settings.bgRatio !== undefined) bgRatio = settings.bgRatio;
     if (settings.bgAlignment !== undefined) bgAlignment = settings.bgAlignment;
     if (settings.color !== undefined) color = settings.color;
@@ -306,6 +315,13 @@ document.addEventListener('DOMContentLoaded', () => {
       sliderWatermarkOpacity.value = watermarkOpacity;
       if (valWatermarkOpacity) valWatermarkOpacity.textContent = `${watermarkOpacity}%`;
     }
+    if (selectWatermarkPosition) {
+      selectWatermarkPosition.value = watermarkPosition;
+    }
+    if (sliderWatermarkSize) {
+      sliderWatermarkSize.value = watermarkSize;
+      if (valWatermarkSize) valWatermarkSize.textContent = `${watermarkSize}px`;
+    }
 
     if (selectBgRatio) {
       selectBgRatio.value = bgRatio;
@@ -349,6 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (result.pendingScreenshot === 'active-session') {
           chrome.runtime.sendMessage({ action: 'get-active-capture' }, (sessionData) => {
+            const err = chrome.runtime.lastError;
             if (sessionData) {
               if (sessionData.sourceTabInfo) {
                 editorSourceTab = sessionData.sourceTabInfo;
@@ -826,36 +843,61 @@ document.addEventListener('DOMContentLoaded', () => {
     const opacity = (watermarkOpacity || 40) / 100;
     drawCtx.globalAlpha = opacity;
     
-    drawCtx.font = '500 12px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+    const size = watermarkSize || 12;
+    drawCtx.font = `500 ${size}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
     drawCtx.fillStyle = '#ffffff';
-    drawCtx.textAlign = 'right';
-    drawCtx.textBaseline = 'middle';
     
     const text = watermarkText || 'gabby.screenshot.extension';
     const textWidth = drawCtx.measureText(text).width;
     
+    const gap = Math.round(size * 0.66);
+    const totalWidth = size + gap + textWidth;
+    
     const margin = 20;
-    const x = targetWidth - margin;
-    const y = targetHeight - margin;
     
-    const dotX = x - textWidth - 14;
-    const dotY = y;
+    let bx = targetWidth - margin - totalWidth;
+    let by = targetHeight - margin - size;
     
-    const logoSize = 12;
-    const logoX = dotX - logoSize / 2;
-    const logoY = dotY - logoSize / 2;
+    const pos = watermarkPosition || 'bottom-right';
+    
+    // Horizontal positioning
+    if (pos.includes('left')) {
+      bx = margin;
+    } else if (pos.includes('center') && !pos.startsWith('left-') && !pos.startsWith('right-')) {
+      bx = (targetWidth - totalWidth) / 2;
+    }
+    
+    // Vertical positioning
+    if (pos.startsWith('top')) {
+      by = margin;
+    } else if (pos.startsWith('left-center') || pos.startsWith('right-center') || pos === 'center') {
+      by = (targetHeight - size) / 2;
+    }
+    
+    const logoSize = size;
+    const logoX = bx;
+    const logoY = by;
+    
+    const textX = bx + logoSize + gap;
+    const textY = by + size / 2;
+    
+    drawCtx.textAlign = 'left';
+    drawCtx.textBaseline = 'middle';
     
     if (watermarkLogoImg.complete && watermarkLogoImg.naturalWidth !== 0) {
       drawCtx.drawImage(watermarkLogoImg, logoX, logoY, logoSize, logoSize);
     } else {
+      const dotCenterX = logoX + logoSize / 2;
+      const dotCenterY = logoY + logoSize / 2;
+      const dotRadius = logoSize * (4 / 12);
       drawCtx.beginPath();
-      drawCtx.arc(dotX, dotY, 4, 0, Math.PI * 2);
+      drawCtx.arc(dotCenterX, dotCenterY, dotRadius, 0, Math.PI * 2);
       drawCtx.fillStyle = '#ff3b30';
       drawCtx.fill();
     }
     
     drawCtx.fillStyle = '#ffffff';
-    drawCtx.fillText(text, x, y);
+    drawCtx.fillText(text, textX, textY);
     drawCtx.restore();
   }
 
@@ -2487,6 +2529,27 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  if (selectWatermarkPosition) {
+    selectWatermarkPosition.addEventListener('change', (e) => {
+      watermarkPosition = e.target.value;
+      render();
+      saveEditorSettings();
+    });
+  }
+
+  if (sliderWatermarkSize) {
+    sliderWatermarkSize.addEventListener('input', (e) => {
+      watermarkSize = parseInt(e.target.value, 10);
+      if (valWatermarkSize) {
+        valWatermarkSize.textContent = `${watermarkSize}px`;
+      }
+      render();
+    });
+    sliderWatermarkSize.addEventListener('change', () => {
+      saveEditorSettings();
+    });
+  }
+
   // Plain Colors click handler
   buttonsColorPresets.forEach(btn => {
     btn.addEventListener('click', () => {
@@ -3286,6 +3349,17 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnToggleSidebar) {
     btnToggleSidebar.addEventListener('click', toggleSidebar);
   }
+
+  // Sidebar Accordion Collapsible Panels Toggle Interactivity
+  const accordions = document.querySelectorAll('.accordion');
+  accordions.forEach(acc => {
+    const header = acc.querySelector('.accordion-header');
+    if (header) {
+      header.addEventListener('click', () => {
+        acc.classList.toggle('open');
+      });
+    }
+  });
 
   // --- DRAG & DROP FILE IMPORT ENGINE ---
   const dragDropOverlay = document.getElementById('drag-drop-overlay');

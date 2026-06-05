@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Gabby: Full Page Screenshot & Screen recorder",
+  "name": "Gabby: Full Page Screenshot & Screen Recorder",
   "version": "1.0.0",
-  "description": "Take full page screenshots, capture selected areas, record your screen, and extract text with built-in OCR. All stored 100% locally.",
+  "description": "Take full page screenshots, capture selected areas, and record your screen. All stored 100% locally.",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",
@@ -15,8 +15,7 @@
     "clipboardWrite",
     "storage",
     "notifications",
-    "unlimitedStorage",
-    "offscreen"
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -26,7 +25,7 @@
   },
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "Gabby: Full Page Screenshot & Screen recorder",
+    "default_title": "Gabby: Full Page Screenshot & Screen Recorder",
     "default_icon": {
       "16": "icons/icon-16.png",
       "48": "icons/icon-48.png",

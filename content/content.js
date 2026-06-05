@@ -7,7 +7,9 @@
   // Global variables for Area Capture
   let overlayCanvas = null;
   let overlayCtx = null;
-  let bgImage = null; // Stored frozen screenshot Image object
+  let bgImage = null; // Stored frozen screenshot Image object / ImageBitmap
+  let bgWidth = 0;
+  let bgHeight = 0;
   let isDragging = false;
   let startX = 0;
   let startY = 0;
@@ -16,8 +18,28 @@
   let magnifierEl = null;
   let magnifierCanvas = null;
   let magnifierCtx = null;
+  let magnifierCoordsEl = null;
   let dimensionLabel = null;
   let cancelActiveCountdown = null;
+
+  // Helper to convert base64 Data URL to Blob (bypasses CSP restrictions)
+  function dataURLtoBlob(dataurl) {
+    try {
+      const parts = dataurl.split(',');
+      if (parts.length < 2) return null;
+      const mime = parts[0].match(/:(.*?);/)[1];
+      const bstr = atob(parts[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
+      }
+      return new Blob([u8arr], { type: mime });
+    } catch (e) {
+      console.error('Failed to parse base64 data URL to Blob:', e);
+      return null;
+    }
+  }
 
   // Listen for messages from popup or background script
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -26,9 +48,9 @@
       return true;
     } else if (message.action === 'start-area-capture') {
       // Background has taken a visible screenshot and passed it here to freeze the page
-      initializeAreaCapture(message.screenshotUrl, message.isOcr, message.isScroll, message.isRecord, message.delay);
+      initializeAreaCapture(message.screenshotUrl, message.isScroll, message.isRecord, message.delay);
     } else if (message.action === 'process-delayed-crop') {
-      processDelayedCrop(message.screenshotUrl, message.x, message.y, message.w, message.h, message.isOcr, message.isScroll, message.isRecord);
+      processDelayedCrop(message.screenshotUrl, message.x, message.y, message.w, message.h, message.isScroll, message.isRecord);
     } else if (message.action === 'trigger-countdown') {
       startCountdown(message.seconds, () => {
         sendResponse({ completed: true });
@@ -59,6 +81,23 @@
     } else if (message.action === 'prepare-capture') {
       hideFloatingUi();
       sendResponse({ status: 'ok' });
+      return true;
+    } else if (message.action === 'trigger-stop-recording') {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+        if (activeStream) {
+          activeStream.getTracks().forEach(track => track.stop());
+        }
+      }
+      sendResponse({ status: 'stopping' });
+      return true;
+    } else if (message.action === 'sync-recording-state') {
+      if (message.activeRecording) {
+        createRecordingControls(message.activeRecording.startTime);
+      } else {
+        cleanupRecordingUi();
+      }
+      sendResponse({ status: 'synced' });
       return true;
     }
   });
@@ -99,22 +138,33 @@
   }
 
   // --- AREA CAPTURE SECTION ---
-  function initializeAreaCapture(screenshotUrl, isOcr, isScroll, isRecord, delay) {
+  async function initializeAreaCapture(screenshotUrl, isScroll, isRecord, delay) {
     // Prevent multiple overlays
     if (overlayCanvas) return;
 
-    bgImage = new Image();
-    bgImage.onload = () => {
-      createOverlayElements(isOcr, isScroll, isRecord, delay);
-    };
-    bgImage.src = screenshotUrl;
+    try {
+      const blob = dataURLtoBlob(screenshotUrl);
+      if (!blob) throw new Error('Blob creation failed');
+      bgImage = await createImageBitmap(blob);
+      createOverlayElements(isScroll, isRecord, delay);
+    } catch (err) {
+      console.warn('CSP bypass with ImageBitmap failed, falling back to standard Image:', err);
+      bgImage = new Image();
+      bgImage.onload = () => {
+        createOverlayElements(isScroll, isRecord, delay);
+      };
+      bgImage.src = screenshotUrl;
+    }
   }
 
-  function createOverlayElements(isOcr, isScroll, isRecord, delay) {
+  function createOverlayElements(isScroll, isRecord, delay) {
+    // Cache background image dimensions
+    bgWidth = bgImage.width || bgImage.naturalWidth || window.innerWidth;
+    bgHeight = bgImage.height || bgImage.naturalHeight || window.innerHeight;
+
     // 1. Create Overlay Canvas
     overlayCanvas = document.createElement('canvas');
     overlayCanvas.className = 'cleanshot-overlay-canvas';
-    overlayCanvas.dataset.ocr = isOcr ? 'true' : 'false';
     overlayCanvas.dataset.scroll = isScroll ? 'true' : 'false';
     overlayCanvas.dataset.record = isRecord ? 'true' : 'false';
     overlayCanvas.dataset.delay = delay ? delay.toString() : '0';
@@ -151,6 +201,7 @@
     const info = document.createElement('div');
     info.className = 'cleanshot-magnifier-info';
     info.id = 'cleanshot-mag-coords';
+    magnifierCoordsEl = info; // Cache the coords element to avoid DOM lookups in updateSelectionUi
     
     magnifierEl.appendChild(magnifierCanvas);
     magnifierEl.appendChild(chV);
@@ -166,7 +217,7 @@
 
     // 4. Attach Event Listeners
     overlayCanvas.addEventListener('mousedown', onMouseDown);
-    overlayCanvas.addEventListener('mousemove', (e) => onMouseMove(e, isOcr));
+    overlayCanvas.addEventListener('mousemove', onMouseMove);
     overlayCanvas.addEventListener('mouseup', onMouseUp);
     window.addEventListener('keydown', onKeyDown);
   }
@@ -174,26 +225,29 @@
   function drawBackground(x, y, w, h) {
     overlayCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     
-    // Draw frozen background screenshot
+    // Draw frozen background screenshot ONCE
     overlayCtx.drawImage(bgImage, 0, 0, window.innerWidth, window.innerHeight);
     
-    // Dark transparent cover
-    overlayCtx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-    overlayCtx.fillRect(0, 0, window.innerWidth, window.innerHeight);
-    
     if (w > 0 && h > 0) {
-      // Clear the selected area to reveal the clear screenshot below
-      overlayCtx.save();
-      overlayCtx.beginPath();
-      overlayCtx.rect(x, y, w, h);
-      overlayCtx.clip();
-      overlayCtx.drawImage(bgImage, 0, 0, window.innerWidth, window.innerHeight);
+      // Draw 4 darkened rectangles outside the crop area (extremely performant, no clip required)
+      overlayCtx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      // Top rect
+      overlayCtx.fillRect(0, 0, window.innerWidth, y);
+      // Bottom rect
+      overlayCtx.fillRect(0, y + h, window.innerWidth, window.innerHeight - (y + h));
+      // Left rect
+      overlayCtx.fillRect(0, y, x, h);
+      // Right rect
+      overlayCtx.fillRect(x + w, y, window.innerWidth - (x + w), h);
       
       // Draw border around crop area (Vibrant macOS Blue)
       overlayCtx.strokeStyle = '#007aff';
       overlayCtx.lineWidth = 1.5;
       overlayCtx.strokeRect(x, y, w, h);
-      overlayCtx.restore();
+    } else {
+      // Dark transparent cover over the entire screen when no area is selected
+      overlayCtx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      overlayCtx.fillRect(0, 0, window.innerWidth, window.innerHeight);
     }
   }
 
@@ -213,31 +267,30 @@
   let latestMouseX = 0;
   let latestMouseY = 0;
 
-  function onMouseMove(e, isOcr) {
+  function onMouseMove(e) {
     latestMouseX = e.clientX;
     latestMouseY = e.clientY;
     
     if (!mouseEventPending) {
       mouseEventPending = true;
       requestAnimationFrame(() => {
-        updateSelectionUi(latestMouseX, latestMouseY, isOcr);
+        updateSelectionUi(latestMouseX, latestMouseY);
         mouseEventPending = false;
       });
     }
   }
 
-  function updateSelectionUi(mouseX, mouseY, isOcr) {
+  function updateSelectionUi(mouseX, mouseY) {
     if (!overlayCanvas || !bgImage) return;
 
-    // Update coordinates in magnifier
-    const coordEl = document.getElementById('cleanshot-mag-coords');
-    if (coordEl) {
+    // Update coordinates in magnifier using the cached DOM element
+    if (magnifierCoordsEl) {
       if (isDragging) {
         const w = Math.abs(mouseX - startX);
         const h = Math.abs(mouseY - startY);
-        coordEl.innerText = `${w} × ${h} px`;
+        magnifierCoordsEl.innerText = `${w} × ${h} px`;
       } else {
-        coordEl.innerText = `X: ${mouseX} Y: ${mouseY}`;
+        magnifierCoordsEl.innerText = `X: ${mouseX} Y: ${mouseY}`;
       }
     }
 
@@ -303,6 +356,9 @@
     const sx = mx - sourceSize / 2;
     const sy = my - sourceSize / 2;
 
+    const scaleX = bgWidth / window.innerWidth;
+    const scaleY = bgHeight / window.innerHeight;
+
     magnifierCtx.save();
     // Circular clip
     magnifierCtx.beginPath();
@@ -312,10 +368,10 @@
     // Draw background screenshot cropped and scaled
     magnifierCtx.drawImage(
       bgImage,
-      sx * (bgImage.naturalWidth / window.innerWidth),
-      sy * (bgImage.naturalHeight / window.innerHeight),
-      sourceSize * (bgImage.naturalWidth / window.innerWidth),
-      sourceSize * (bgImage.naturalHeight / window.innerHeight),
+      sx * scaleX,
+      sy * scaleY,
+      sourceSize * scaleX,
+      sourceSize * scaleY,
       0, 0, 120, 120
     );
     magnifierCtx.restore();
@@ -338,7 +394,6 @@
     const w = Math.abs(startX - currentX);
     const h = Math.abs(startY - currentY);
 
-    const isOcr = overlayCanvas.dataset.ocr === 'true';
     const isScroll = overlayCanvas.dataset.scroll === 'true';
     const isRecord = overlayCanvas.dataset.record === 'true';
     const delay = parseInt(overlayCanvas.dataset.delay || '0', 10);
@@ -385,7 +440,6 @@
             y: y,
             w: w,
             h: h,
-            isOcr: isOcr,
             isScroll: isScroll,
             isRecord: isRecord
           });
@@ -400,8 +454,8 @@
         const cropCtx = cropCanvas.getContext('2d');
         
         // Calculate coordinates relative to natural image size
-        const scaleX = bgImage.naturalWidth / window.innerWidth;
-        const scaleY = bgImage.naturalHeight / window.innerHeight;
+        const scaleX = bgWidth / window.innerWidth;
+        const scaleY = bgHeight / window.innerHeight;
 
         cropCtx.drawImage(
           bgImage,
@@ -414,10 +468,8 @@
 
         const croppedDataUrl = cropCanvas.toDataURL('image/png');
         
-        // Determine what to do (OCR vs Scroll vs Record vs standard capture)
-        if (isOcr) {
-          runOCR(croppedDataUrl);
-        } else if (isScroll) {
+        // Determine what to do (Scroll vs Record vs standard capture)
+        if (isScroll) {
           startInteractiveScrollCapture(x, y, w, h, croppedDataUrl);
         } else if (isRecord) {
           showScreenRecordPrepPanel({ x, y, w, h });
@@ -453,9 +505,12 @@
     restoreFloatingUi();
   }
 
-  function processDelayedCrop(screenshotUrl, x, y, w, h, isOcr, isScroll, isRecord) {
-    const img = new Image();
-    img.onload = () => {
+  async function processDelayedCrop(screenshotUrl, x, y, w, h, isScroll, isRecord) {
+    try {
+      const blob = dataURLtoBlob(screenshotUrl);
+      if (!blob) throw new Error('Blob creation failed');
+      const imgBitmap = await createImageBitmap(blob);
+      
       const cropCanvas = document.createElement('canvas');
       cropCanvas.width = w * window.devicePixelRatio;
       cropCanvas.height = h * window.devicePixelRatio;
@@ -463,11 +518,11 @@
       const cropCtx = cropCanvas.getContext('2d');
       
       // Calculate coordinates relative to natural image size
-      const scaleX = img.naturalWidth / window.innerWidth;
-      const scaleY = img.naturalHeight / window.innerHeight;
+      const scaleX = imgBitmap.width / window.innerWidth;
+      const scaleY = imgBitmap.height / window.innerHeight;
 
       cropCtx.drawImage(
-        img,
+        imgBitmap,
         x * scaleX,
         y * scaleY,
         w * scaleX,
@@ -477,18 +532,50 @@
 
       const croppedDataUrl = cropCanvas.toDataURL('image/png');
       
-      // Determine what to do (OCR vs Scroll vs Record vs standard capture)
-      if (isOcr) {
-        runOCR(croppedDataUrl);
-      } else if (isScroll) {
+      // Determine what to do (Scroll vs Record vs standard capture)
+      if (isScroll) {
         startInteractiveScrollCapture(x, y, w, h, croppedDataUrl);
       } else if (isRecord) {
         showScreenRecordPrepPanel({ x, y, w, h });
       } else {
         createQuickAccessOverlay(croppedDataUrl);
       }
-    };
-    img.src = screenshotUrl;
+    } catch (err) {
+      console.warn('Delayed crop CSP bypass with ImageBitmap failed, falling back to standard Image:', err);
+      const img = new Image();
+      img.onload = () => {
+        const cropCanvas = document.createElement('canvas');
+        cropCanvas.width = w * window.devicePixelRatio;
+        cropCanvas.height = h * window.devicePixelRatio;
+        
+        const cropCtx = cropCanvas.getContext('2d');
+        
+        // Calculate coordinates relative to natural image size
+        const scaleX = img.naturalWidth / window.innerWidth;
+        const scaleY = img.naturalHeight / window.innerHeight;
+
+        cropCtx.drawImage(
+          img,
+          x * scaleX,
+          y * scaleY,
+          w * scaleX,
+          h * scaleY,
+          0, 0, cropCanvas.width, cropCanvas.height
+        );
+
+        const croppedDataUrl = cropCanvas.toDataURL('image/png');
+        
+        // Determine what to do (Scroll vs Record vs standard capture)
+        if (isScroll) {
+          startInteractiveScrollCapture(x, y, w, h, croppedDataUrl);
+        } else if (isRecord) {
+          showScreenRecordPrepPanel({ x, y, w, h });
+        } else {
+          createQuickAccessOverlay(croppedDataUrl);
+        }
+      };
+      img.src = screenshotUrl;
+    }
   }
 
 
@@ -520,6 +607,7 @@
       e.stopPropagation();
       createPinnedWindow(imageUrl);
       removeCard();
+      restoreFloatingUi();
     });
 
     // Top-left: Close
@@ -530,6 +618,7 @@
     btnClose.addEventListener('click', (e) => {
       e.stopPropagation();
       removeCard();
+      restoreFloatingUi();
     });
 
     // Bottom-left: Edit
@@ -541,24 +630,7 @@
       e.stopPropagation();
       chrome.runtime.sendMessage({ action: 'open-editor', imageUrl: imageUrl });
       removeCard();
-    });
-
-    // Bottom-right: Upload
-    const btnUpload = document.createElement('button');
-    btnUpload.className = 'cleanshot-qa-circle-btn upload';
-    btnUpload.title = 'Upload & Share';
-    btnUpload.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>`;
-    btnUpload.addEventListener('click', (e) => {
-      e.stopPropagation();
-      btnUpload.disabled = true;
-      showToast('Uploading to Cloud...');
-      setTimeout(() => {
-        const mockLink = 'https://cleanshot.cloud/s/c' + Math.random().toString(36).substr(2, 6);
-        navigator.clipboard.writeText(mockLink).then(() => {
-          showToast('Uploaded! Link copied to clipboard.');
-        });
-        removeCard();
-      }, 1500);
+      restoreFloatingUi();
     });
 
     // Center wrapper
@@ -572,9 +644,11 @@
     btnCopy.addEventListener('click', (e) => {
       e.stopPropagation();
       chrome.runtime.sendMessage({ action: 'copy-to-clipboard', imageUrl: imageUrl }, (response) => {
+        const err = chrome.runtime.lastError;
         showToast('Copied to Clipboard!');
       });
       removeCard();
+      restoreFloatingUi();
     });
 
     // Save Button
@@ -585,6 +659,7 @@
       e.stopPropagation();
       chrome.runtime.sendMessage({ action: 'download-screenshot', imageUrl: imageUrl });
       removeCard();
+      restoreFloatingUi();
     });
 
     centerActions.appendChild(btnCopy);
@@ -593,7 +668,6 @@
     overlay.appendChild(btnPin);
     overlay.appendChild(btnClose);
     overlay.appendChild(btnEdit);
-    overlay.appendChild(btnUpload);
     overlay.appendChild(centerActions);
 
     qaContainer.appendChild(overlay);
@@ -602,6 +676,7 @@
     qaContainer.addEventListener('click', () => {
       chrome.runtime.sendMessage({ action: 'open-editor', imageUrl: imageUrl });
       removeCard();
+      restoreFloatingUi();
     });
 
     stackContainer.appendChild(qaContainer);
@@ -726,123 +801,11 @@
     // Double click to copy and close
     pin.addEventListener('dblclick', () => {
       chrome.runtime.sendMessage({ action: 'copy-to-clipboard', imageUrl: imageUrl }, (response) => {
+        const err = chrome.runtime.lastError;
         showToast('Copied to Clipboard!');
       });
       pin.remove();
     });
-  }
-
-
-  // --- TEXT OCR CAPTURE ---
-  function runOCR(imageUrl) {
-    hideFloatingUi();
-    showToast('Extracting text (OCR)...');
-    
-    chrome.runtime.sendMessage({ action: 'perform-ocr', imageUrl: imageUrl }, (response) => {
-      if (response && response.status === 'success') {
-        showOcrResultDialog(response.text);
-      } else {
-        console.error('OCR Error:', response?.error || 'unknown');
-        showToast('OCR extraction failed: ' + (response?.error || 'unknown error'));
-      }
-    });
-  }
-
-  function showOcrResultDialog(text) {
-    const dialog = document.createElement('div');
-    dialog.className = 'cleanshot-ocr-dialog';
-    
-    // Apply dialog styling inline
-    Object.assign(dialog.style, {
-      position: 'fixed',
-      top: '50%',
-      left: '50%',
-      transform: 'translate(-50%, -50%)',
-      width: '400px',
-      background: '#18181c',
-      color: '#e4e4e7',
-      borderRadius: '12px',
-      boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
-      border: '1px solid rgba(255,255,255,0.12)',
-      padding: '16px',
-      zIndex: '2147483647',
-      fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '12px'
-    });
-
-    const header = document.createElement('div');
-    header.style.display = 'flex';
-    header.style.justifyContent = 'space-between';
-    header.style.alignItems = 'center';
-    
-    const title = document.createElement('span');
-    title.innerText = 'Captured Text';
-    title.style.fontWeight = '600';
-    
-    const closeBtn = document.createElement('button');
-    closeBtn.innerText = '✕';
-    closeBtn.style.background = 'transparent';
-    closeBtn.style.border = 'none';
-    closeBtn.style.color = '#71717a';
-    closeBtn.style.cursor = 'pointer';
-    closeBtn.addEventListener('click', () => {
-      dialog.remove();
-      restoreFloatingUi();
-    });
-
-    header.appendChild(title);
-    header.appendChild(closeBtn);
-
-    const textarea = document.createElement('textarea');
-    textarea.value = text.trim();
-    Object.assign(textarea.style, {
-      width: '100%',
-      height: '150px',
-      background: '#121214',
-      border: '1px solid rgba(255,255,255,0.08)',
-      borderRadius: '6px',
-      color: '#ffffff',
-      padding: '8px',
-      fontSize: '12px',
-      resize: 'none',
-      fontFamily: 'monospace'
-    });
-
-    const footer = document.createElement('div');
-    footer.style.display = 'flex';
-    footer.style.justifyContent = 'flex-end';
-    footer.style.gap = '8px';
-
-    const copyBtn = document.createElement('button');
-    copyBtn.innerText = 'Copy Text';
-    Object.assign(copyBtn.style, {
-      background: '#007aff',
-      color: '#ffffff',
-      border: 'none',
-      borderRadius: '6px',
-      padding: '6px 12px',
-      cursor: 'pointer',
-      fontWeight: '500',
-      fontSize: '12px'
-    });
-    copyBtn.addEventListener('click', () => {
-      navigator.clipboard.writeText(textarea.value).then(() => {
-        showToast('Text copied to clipboard!');
-        dialog.remove();
-        restoreFloatingUi();
-      });
-    });
-
-    footer.appendChild(copyBtn);
-    
-    dialog.appendChild(header);
-    dialog.appendChild(textarea);
-    dialog.appendChild(footer);
-    
-    document.body.appendChild(dialog);
-    textarea.select();
   }
 
 
@@ -993,7 +956,11 @@
         cursor: 'always',
         frameRate: { ideal: 60, max: 60 }
       },
-      audio: recordAudio,
+      audio: recordAudio ? {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false
+      } : false,
       selfBrowserSurface: "include",
       preferCurrentTab: cropRect ? true : false
     };
@@ -1009,7 +976,8 @@
       const setupRecorder = (recordStream) => {
         mediaRecorder = new MediaRecorder(recordStream, { 
           mimeType: targetMime,
-          videoBitsPerSecond: 8500000 
+          videoBitsPerSecond: 8500000,
+          audioBitsPerSecond: 128000
         });
         
         mediaRecorder.ondataavailable = (e) => {
@@ -1019,7 +987,8 @@
         };
         
         mediaRecorder.onstop = () => {
-          cleanupRecordingUi();
+          // Tell background to clear recording state (which also cleans up UI on all tabs)
+          chrome.runtime.sendMessage({ action: 'recording-stopped-cleanup' });
           
           if (canvasAnimationId) {
             cancelAnimationFrame(canvasAnimationId);
@@ -1051,13 +1020,17 @@
           });
         };
         
-        // Show recording controls HUD
-        createRecordingControls(stream);
-
-        // Start Recording
-        mediaRecorder.start();
-        startRecordingTimer();
-        showToast('Recording started.');
+        const startTime = Date.now();
+        // Notify background that recording started
+        chrome.runtime.sendMessage({
+          action: 'recording-started',
+          startTime: startTime,
+          cropRect: cropRect
+        }, (response) => {
+          // Start Recording
+          mediaRecorder.start();
+          showToast('Recording started.');
+        });
       };
       
       if (cropRect) {
@@ -1144,43 +1117,77 @@
     });
   }
 
-  function createRecordingControls(stream) {
+  function createRecordingControls(startTime) {
+    // If already exists, just update/ensure timer is running
+    let overlay = document.querySelector('.cleanshot-rec-overlay');
+    if (overlay) {
+      startRecordingTimer(startTime);
+      return;
+    }
+
     recordOverlay = document.createElement('div');
     recordOverlay.className = 'cleanshot-rec-overlay';
 
     const dot = document.createElement('div');
     dot.className = 'cleanshot-rec-dot';
 
+    const label = document.createElement('div');
+    label.className = 'cleanshot-rec-label';
+    label.innerText = 'Recording';
+
+    const sep1 = document.createElement('div');
+    sep1.className = 'cleanshot-rec-separator';
+
     const timer = document.createElement('div');
     timer.className = 'cleanshot-rec-timer';
     timer.innerText = '00:00';
 
+    const sep2 = document.createElement('div');
+    sep2.className = 'cleanshot-rec-separator';
+
     const stopBtn = document.createElement('button');
     stopBtn.className = 'cleanshot-rec-btn cleanshot-rec-btn-stop';
-    stopBtn.innerText = 'Stop';
+    stopBtn.innerHTML = `
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" style="display: block;">
+        <rect x="4" y="4" width="16" height="16" rx="3" />
+      </svg>
+      <span>Stop</span>
+    `;
+
     stopBtn.addEventListener('click', () => {
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
-        mediaRecorder.stop();
-        stream.getTracks().forEach(track => track.stop());
-      }
+      // Send message to background to trigger stop on the recording tab
+      chrome.runtime.sendMessage({ action: 'stop-recording' });
     });
 
     recordOverlay.appendChild(dot);
+    recordOverlay.appendChild(label);
+    recordOverlay.appendChild(sep1);
     recordOverlay.appendChild(timer);
+    recordOverlay.appendChild(sep2);
     recordOverlay.appendChild(stopBtn);
+    
     document.body.appendChild(recordOverlay);
+
+    startRecordingTimer(startTime);
   }
 
-  function startRecordingTimer() {
-    recordSeconds = 0;
-    const timerEl = recordOverlay.querySelector('.cleanshot-rec-timer');
-    
-    recordTimerInterval = setInterval(() => {
-      recordSeconds++;
-      const mins = String(Math.floor(recordSeconds / 60)).padStart(2, '0');
-      const secs = String(recordSeconds % 60).padStart(2, '0');
+  function startRecordingTimer(startTime) {
+    if (recordTimerInterval) {
+      clearInterval(recordTimerInterval);
+    }
+    const timerEl = recordOverlay ? recordOverlay.querySelector('.cleanshot-rec-timer') : document.querySelector('.cleanshot-rec-timer');
+    if (!timerEl) return;
+
+    const updateTimer = () => {
+      const elapsedMs = Date.now() - startTime;
+      const elapsedSecs = Math.max(0, Math.floor(elapsedMs / 1000));
+      const mins = String(Math.floor(elapsedSecs / 60)).padStart(2, '0');
+      const secs = String(elapsedSecs % 60).padStart(2, '0');
       timerEl.innerText = `${mins}:${secs}`;
-    }, 1000);
+    };
+
+    updateTimer();
+    recordTimerInterval = setInterval(updateTimer, 1000);
   }
 
   function cleanupRecordingUi() {
@@ -1188,10 +1195,11 @@
       clearInterval(recordTimerInterval);
       recordTimerInterval = null;
     }
-    if (recordOverlay) {
-      recordOverlay.remove();
-      recordOverlay = null;
+    const overlay = document.querySelector('.cleanshot-rec-overlay');
+    if (overlay) {
+      overlay.remove();
     }
+    recordOverlay = null;
     restoreFloatingUi();
   }
 
@@ -1212,15 +1220,28 @@
     offlineCanvas.height = cropH;
     const offlineCtx = offlineCanvas.getContext('2d');
 
-    // Draw initial pre-cropped image onto offline canvas
-    const initialImg = new Image();
-    initialImg.onload = () => {
-      offlineCtx.drawImage(initialImg, 0, 0, cropW, cropH);
-      if (previewCtx) {
-        previewCtx.drawImage(offlineCanvas, 0, 0);
+    // Draw initial pre-cropped image onto offline canvas (CSP-safe)
+    (async () => {
+      try {
+        const blob = dataURLtoBlob(initialDataUrl);
+        if (!blob) throw new Error('Blob creation failed');
+        const imgBitmap = await createImageBitmap(blob);
+        offlineCtx.drawImage(imgBitmap, 0, 0, cropW, cropH);
+        if (previewCtx) {
+          previewCtx.drawImage(offlineCanvas, 0, 0);
+        }
+      } catch (err) {
+        console.warn('Scroll capture CSP bypass with ImageBitmap failed, falling back to standard Image:', err);
+        const initialImg = new Image();
+        initialImg.onload = () => {
+          offlineCtx.drawImage(initialImg, 0, 0, cropW, cropH);
+          if (previewCtx) {
+            previewCtx.drawImage(offlineCanvas, 0, 0);
+          }
+        };
+        initialImg.src = initialDataUrl;
       }
-    };
-    initialImg.src = initialDataUrl;
+    })();
 
     // Send session init to background
     chrome.runtime.sendMessage({
@@ -1380,15 +1401,18 @@
     const doneBtn = document.getElementById('cleanshot-scroll-done');
     const cancelBtn = document.getElementById('cleanshot-scroll-cancel');
 
-    // Helper to update the live preview canvas
-    const updateScrollPreview = (screenshotUrl, capturedScrollY) => {
-      const img = new Image();
-      img.onload = () => {
+    // Helper to update the live preview canvas (CSP-safe and highly performant)
+    const updateScrollPreview = async (screenshotUrl, capturedScrollY) => {
+      try {
+        const blob = dataURLtoBlob(screenshotUrl);
+        if (!blob) throw new Error('Blob creation failed');
+        const imgBitmap = await createImageBitmap(blob);
+        
         // How far we've scrolled total from the starting point
         const totalScrolled = capturedScrollY - startScrollY;
         if (totalScrolled <= 0) return;
 
-        const scale = img.width / window.innerWidth;
+        const scale = imgBitmap.width / window.innerWidth;
         const newHeight = cropH + totalScrolled;
 
         // Store current offline canvas pixels
@@ -1421,7 +1445,7 @@
         // Destination: place after previous content
         const prevHeight = cropH + (lastPreviewScrollY - startScrollY);
         offlineCtx.drawImage(
-          img,
+          imgBitmap,
           sourceX, sourceY, sourceW, sourceH,
           0, prevHeight, cropW, newPixels
         );
@@ -1438,8 +1462,56 @@
         }
 
         lastPreviewScrollY = capturedScrollY;
-      };
-      img.src = screenshotUrl;
+      } catch (err) {
+        console.warn('Scroll preview update CSP bypass failed, falling back to standard Image:', err);
+        const img = new Image();
+        img.onload = () => {
+          const totalScrolled = capturedScrollY - startScrollY;
+          if (totalScrolled <= 0) return;
+
+          const scale = img.width / window.innerWidth;
+          const newHeight = cropH + totalScrolled;
+
+          const tempCanvas = document.createElement('canvas');
+          tempCanvas.width = offlineCanvas.width;
+          tempCanvas.height = offlineCanvas.height;
+          const tempCtx = tempCanvas.getContext('2d');
+          tempCtx.drawImage(offlineCanvas, 0, 0);
+
+          offlineCanvas.width = cropW;
+          offlineCanvas.height = newHeight;
+          offlineCtx.drawImage(tempCanvas, 0, 0);
+
+          const dyFromLast = capturedScrollY - lastPreviewScrollY;
+          if (dyFromLast <= 0) return;
+
+          const newPixels = Math.min(dyFromLast, cropH);
+
+          const sourceX = cropX * scale;
+          const sourceY = (cropY + cropH - newPixels) * scale;
+          const sourceW = cropW * scale;
+          const sourceH = newPixels * scale;
+
+          const prevHeight = cropH + (lastPreviewScrollY - startScrollY);
+          offlineCtx.drawImage(
+            img,
+            sourceX, sourceY, sourceW, sourceH,
+            0, prevHeight, cropW, newPixels
+          );
+
+          previewCanvas.width = cropW;
+          previewCanvas.height = newHeight;
+          previewCtx.drawImage(offlineCanvas, 0, 0);
+
+          const container = document.getElementById('cleanshot-scroll-preview-container');
+          if (container) {
+            container.scrollTop = container.scrollHeight;
+          }
+
+          lastPreviewScrollY = capturedScrollY;
+        };
+        img.src = screenshotUrl;
+      }
     };
 
     // 4. Debounced scroll capture — only capture after scrolling STOPS
@@ -1521,12 +1593,14 @@
             requestAnimationFrame(() => {
               const stableScrollY = window.scrollY;
               chrome.runtime.sendMessage({ action: 'take-screenshot' }, (response) => {
+                const err1 = chrome.runtime.lastError;
                 if (response && response.status === 'success' && response.dataUrl) {
                   chrome.runtime.sendMessage({
                     action: 'append-scroll-slice',
                     scrollTop: stableScrollY,
                     dataUrl: response.dataUrl
                   }, () => {
+                    const err2 = chrome.runtime.lastError;
                     cleanupScrollCapture();
                     chrome.runtime.sendMessage({ action: 'finish-scroll-capture' });
                   });
@@ -1840,6 +1914,7 @@
                 console.log(`CleanShot CS: Actual scrollY is ${actualScrollY}. Requesting take-screenshot.`);
 
                 chrome.runtime.sendMessage({ action: 'take-screenshot' }, (response) => {
+                  const err1 = chrome.runtime.lastError;
                   if (response && response.status === 'success' && response.dataUrl) {
                     // Show HUD again
                     progressHud.style.display = 'flex';
@@ -1852,6 +1927,7 @@
                       scrollTop: actualScrollY,
                       dataUrl: response.dataUrl
                     }, (appendResponse) => {
+                      const err2 = chrome.runtime.lastError;
                       console.log('CleanShot CS: Append response:', appendResponse);
                       currentSlice++;
                       
@@ -2070,11 +2146,6 @@
         id: 'record-area',
         tooltip: 'Record Area',
         svg: `<svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="7" width="10" height="10" fill="none" stroke="currentColor" stroke-dasharray="3 3" stroke-width="1.5"/><circle cx="12" cy="12" r="2" fill="currentColor" class="pulse-red"/></svg>`
-      },
-      {
-        id: 'capture-ocr',
-        tooltip: 'Capture Text (OCR)',
-        svg: `<svg viewBox="0 0 24 24"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 15v-4.5a1.5 1.5 0 0 1 3 0V15M9 13h3M15 9v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
       },
       {
         id: 'capture-self-timer',
@@ -2302,9 +2373,24 @@
   }
 
   // Auto-initialize if enabled
-  chrome.storage.local.get(['floatingUiEnabled'], (result) => {
+  chrome.storage.local.get(['floatingUiEnabled', 'activeRecording'], (result) => {
     if (result.floatingUiEnabled !== false) {
       initFloatingUi();
+    }
+    if (result.activeRecording) {
+      createRecordingControls(result.activeRecording.startTime);
+    }
+  });
+
+  // Listen to storage changes to show/hide recording HUD reactively
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName === 'local' && changes.activeRecording) {
+      const newValue = changes.activeRecording.newValue;
+      if (newValue) {
+        createRecordingControls(newValue.startTime);
+      } else {
+        cleanupRecordingUi();
+      }
     }
   });
 

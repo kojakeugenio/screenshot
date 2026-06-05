@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>About Gabby: Full Page Screenshot & Screen recorder</title>
+  <title>About Gabby: Full Page Screenshot & Screen Recorder</title>
   <link rel="stylesheet" href="about.css">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -79,11 +79,49 @@
 
       <!-- Section 2: Features -->
       <section id="about-features" class="content-section">
-        <h2>Core Features</h2>
+        <h2>Key Features</h2>
         <div class="divider"></div>
+        
+        <h3 class="features-section-title">Core Capture Modes</h3>
         <div class="features-grid">
+          <!-- Capture Area -->
           <div class="feature-box">
-            <div class="feature-icon-container">
+            <div class="feature-icon-container capture-icon">
+              <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" />
+                <rect x="7" y="7" width="10" height="10" fill="none" stroke-dasharray="3 3" stroke-width="1.5" />
+              </svg>
+            </div>
+            <h4>Capture Area</h4>
+            <p>Drag and select any portion of the webpage to capture a pixel-perfect screenshot instantly.</p>
+          </div>
+
+          <!-- Capture Visible -->
+          <div class="feature-box">
+            <div class="feature-icon-container capture-icon">
+              <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </div>
+            <h4>Capture Visible</h4>
+            <p>Instantly capture everything currently visible in your active viewport with one click.</p>
+          </div>
+
+          <!-- Scrolling Capture -->
+          <div class="feature-box">
+            <div class="feature-icon-container capture-icon">
+              <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14M19 12l-7 7-7-7M19 8l-7-7-7 7" />
+              </svg>
+            </div>
+            <h4>Scrolling Capture</h4>
+            <p>Stitch custom sections of a webpage together in real-time as you scroll vertically.</p>
+          </div>
+
+          <!-- Full Page -->
+          <div class="feature-box">
+            <div class="feature-icon-container capture-icon">
               <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
                 <line x1="21" y1="9" x2="3" y2="9"/>
@@ -91,31 +129,51 @@
               </svg>
             </div>
             <h4>Full Page Capture</h4>
-            <p>Smart scrolling and stitching algorithms compile entire web pages into single high-resolution screenshots, automatically hiding repeating headers.</p>
+            <p>Smart stitching algorithms compile entire web pages into single high-resolution screenshots.</p>
           </div>
+
+          <!-- Record Screen -->
           <div class="feature-box">
-            <div class="feature-icon-container">
-              <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 7V4h16v3"/>
-                <path d="M9 20h6"/>
-                <path d="M12 4v16"/>
-              </svg>
-            </div>
-            <h4>Offline OCR Extractor</h4>
-            <p>Extract unselectable text from images, videos, and PDFs locally in secure offscreen threads without uploading data to external servers.</p>
-          </div>
-          <div class="feature-box">
-            <div class="feature-icon-container">
+            <div class="feature-icon-container video-icon">
               <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
                 <circle cx="12" cy="12" r="3"/>
               </svg>
             </div>
-            <h4>HD Screen Recorder</h4>
-            <p>Capture video streams of individual tabs, application windows, or your entire desktop with customizable audio source toggles.</p>
+            <h4>Record Screen</h4>
+            <p>Record high-definition video of your screen, window, or tab with high-fidelity system audio toggles.</p>
           </div>
+
+          <!-- Record Area -->
           <div class="feature-box">
-            <div class="feature-icon-container">
+            <div class="feature-icon-container video-icon">
+              <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" />
+                <circle cx="12" cy="12" r="2" />
+              </svg>
+            </div>
+            <h4>Record Area</h4>
+            <p>Select a custom rectangular region of your browser window to record localized video guides.</p>
+          </div>
+
+          <!-- Self Timer -->
+          <div class="feature-box">
+            <div class="feature-icon-container capture-icon">
+              <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <h4>Self Timer</h4>
+            <p>Delay captures by 5 seconds to prepare drop-down menus, overlays, or interactive states.</p>
+          </div>
+        </div>
+
+        <h3 class="features-section-title" style="margin-top: 32px;">Editing & Annotation Suite</h3>
+        <div class="features-grid">
+          <!-- Backdrops & Frames -->
+          <div class="feature-box">
+            <div class="feature-icon-container editor-icon">
               <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 2a10 10 0 0 0-10 10c0 5.52 4.48 10 10 10a6 6 0 0 0 6-6c0-.82-.32-1.57-.83-2.13.56-.25 1.83-.87 1.83-2.87 0-5.52-4.48-9-7-9z"/>
                 <circle cx="7.5" cy="10.5" r="1.5"/>
@@ -125,47 +183,43 @@
               </svg>
             </div>
             <h4>Backdrops & Frames</h4>
-            <p>Wrap captures in beautiful customizable gradients, frosted glass, and responsive browser frame mockups that display the source tab domain name.</p>
+            <p>Wrap captures in custom gradient colors, paddings, and responsive browser frame mockups showing the site's domain.</p>
           </div>
+
+          <!-- Image Annotations -->
           <div class="feature-box">
-            <div class="feature-icon-container">
-              <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M6.13 1L6 16a2 2 0 0 0 2 2h15"/>
-                <path d="M1 6.13L16 6a2 2 0 0 1 2 2v15"/>
-              </svg>
-            </div>
-            <h4>Crop & Custom Area</h4>
-            <p>Drag and select exact webpage portions with pixel-perfect resolution, real-time aspect rulers, and smooth canvas snapping overlays.</p>
-          </div>
-          <div class="feature-box">
-            <div class="feature-icon-container">
+            <div class="feature-icon-container editor-icon">
               <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 20h9"/>
                 <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
               </svg>
             </div>
             <h4>Image Annotations</h4>
-            <p>Illustrate captures with vector arrows, boxes, freehand pen drawing brushes, custom texts, and ordered numerical guide badges.</p>
+            <p>Illustrate captures with vector arrows, rectangles, freehand brushstrokes, text labels, and ordered guide step badges.</p>
           </div>
+
+          <!-- Blur & Data Redaction -->
           <div class="feature-box">
-            <div class="feature-icon-container">
+            <div class="feature-icon-container editor-icon">
               <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
                 <line x1="1" y1="1" x2="23" y2="23"/>
               </svg>
             </div>
             <h4>Blur & Data Redaction</h4>
-            <p>Instantly mask credentials, emails, and passwords on screenshots with heavy Gaussian Blurs or pixelation filters before sharing.</p>
+            <p>Instantly mask sensitive information like passwords, API keys, or personal details using high-quality Gaussian blurs.</p>
           </div>
+
+          <!-- Edge-Hugging Widget -->
           <div class="feature-box">
-            <div class="feature-icon-container">
+            <div class="feature-icon-container editor-icon">
               <svg class="feature-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
                 <line x1="15" y1="3" x2="15" y2="21"/>
               </svg>
             </div>
             <h4>Edge-Hugging Widget</h4>
-            <p>Hover-sensitive, spring-loaded quick-action drawer widget that slides out from your screen border for immediate capture triggers.</p>
+            <p>A hover-sensitive, spring-loaded quick-action badge that slides out from your screen border for quick capture triggers.</p>
           </div>
         </div>
       </section>
@@ -188,7 +242,6 @@
           <ul>
             <li>All screen captures are kept in local memory and are never uploaded</li>
             <li>No analytics scripts tracking your behavior are embedded</li>
-            <li>Text extraction via OCR is computed entirely on your hardware</li>
             <li>No cloud dependencies or background data collection</li>
           </ul>
         </div>

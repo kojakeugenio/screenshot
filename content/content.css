@@ -187,11 +187,6 @@
   left: 8px !important;
 }
 
-.cleanshot-qa-circle-btn.upload {
-  bottom: 8px !important;
-  right: 8px !important;
-}
-
 /* Center Pill Actions Wrapper */
 .cleanshot-qa-center-actions {
   display: flex !important;
@@ -286,42 +281,72 @@
 /* Screen Recording visual overlay */
 .cleanshot-rec-overlay {
   position: fixed !important;
-  bottom: 24px !important;
+  bottom: 32px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  background: rgba(24, 24, 28, 0.92) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
-  padding: 8px 16px !important;
-  border-radius: 30px !important;
+  background: rgba(18, 18, 22, 0.9) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+  padding: 10px 20px !important;
+  border-radius: 9999px !important;
   display: flex !important;
   align-items: center !important;
-  gap: 12px !important;
-  z-index: 2147483630 !important;
+  gap: 16px !important;
+  z-index: 2147483647 !important;
   color: #ffffff !important;
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  user-select: none !important;
+  animation: cleanshotFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 .cleanshot-rec-dot {
-  width: 10px !important;
-  height: 10px !important;
+  width: 12px !important;
+  height: 12px !important;
   background-color: #ef4444 !important;
   border-radius: 50% !important;
-  animation: pulse-recording 1s infinite alternate !important;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7) !important;
+  animation: pulse-recording 1.6s infinite cubic-bezier(0.66, 0, 0, 1) !important;
 }
 
 @keyframes pulse-recording {
-  from { opacity: 0.3; }
-  to { opacity: 1; }
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+  }
+}
+
+.cleanshot-rec-label {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #a1a1aa !important;
+  letter-spacing: 0.8px !important;
+  text-transform: uppercase !important;
+  margin-right: -4px !important;
+}
+
+.cleanshot-rec-separator {
+  width: 1px !important;
+  height: 20px !important;
+  background: rgba(255, 255, 255, 0.15) !important;
 }
 
 .cleanshot-rec-timer {
-  font-size: 13px !important;
-  font-weight: 600 !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
   font-family: monospace !important;
   min-width: 50px !important;
+  color: #ffffff !important;
+  letter-spacing: 0.5px !important;
 }
 
 .cleanshot-rec-btn {
@@ -329,26 +354,34 @@
   border: none !important;
   color: #ffffff !important;
   font-size: 12px !important;
-  font-weight: 500 !important;
-  padding: 4px 12px !important;
+  font-weight: 600 !important;
+  padding: 6px 14px !important;
   border-radius: 20px !important;
   cursor: pointer !important;
   display: flex !important;
   align-items: center !important;
-  gap: 4px !important;
-  transition: background-color 0.15s !important;
+  gap: 6px !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 .cleanshot-rec-btn:hover {
   background: rgba(255, 255, 255, 0.18) !important;
+  transform: translateY(-1px) !important;
 }
 
 .cleanshot-rec-btn-stop {
-  background: #ef4444 !important;
+  background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25) !important;
 }
 
 .cleanshot-rec-btn-stop:hover {
-  background: #dc2626 !important;
+  background: linear-gradient(135deg, #f87171, #ef4444) !important;
+  box-shadow: 0 6px 16px rgba(239, 68, 68, 0.35) !important;
+  transform: translateY(-1px) !important;
+}
+
+.cleanshot-rec-btn-stop:active {
+  transform: translateY(0) scale(0.98) !important;
 }
 
 /* Countdown Overlay */
@@ -565,36 +598,18 @@
 /* --- Minimized Badge Orientation Styling --- */
 
 .cleanshot-floating-badge {
-  background: rgba(10, 10, 12, 0.72) !important;
+  background: rgba(30, 30, 35, 0.65) !important;
   backdrop-filter: blur(20px) saturate(190%) !important;
   -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
   box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.45),
-    inset 0 1px 1px rgba(255, 255, 255, 0.15) !important;
+    0 4px 16px rgba(0, 0, 0, 0.15),
+    inset 0 1px 1px rgba(255, 255, 255, 0.12) !important;
   cursor: grab !important;
   display: flex !important;
   align-items: center !important;
   position: relative !important;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-/* Neon Gradient border effect */
-.cleanshot-floating-badge::before {
-  content: '' !important;
-  position: absolute !important;
-  top: -1px !important;
-  left: -1px !important;
-  right: -1px !important;
-  bottom: -1px !important;
-  background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899) !important;
-  z-index: -1 !important;
-  opacity: 0.3 !important;
-  transition: opacity 0.25s ease !important;
-}
-
-.cleanshot-floating-badge:hover::before {
-  opacity: 0.65 !important;
 }
 
 /* Vertical orientations (Left & Right Sides) */
@@ -622,19 +637,11 @@
   border-radius: 12px 0 0 12px !important;
   border-right: none !important;
 }
-.cleanshot-floating-ui[data-side="right"] .cleanshot-floating-badge::before {
-  border-radius: 12px 0 0 12px !important;
-  right: 0 !important;
-}
 
 /* Left side: flat left edge, rounded right edge */
 .cleanshot-floating-ui[data-side="left"] .cleanshot-floating-badge {
   border-radius: 0 12px 12px 0 !important;
   border-left: none !important;
-}
-.cleanshot-floating-ui[data-side="left"] .cleanshot-floating-badge::before {
-  border-radius: 0 12px 12px 0 !important;
-  left: 0 !important;
 }
 
 /* Top side: flat top edge, rounded bottom edge */
@@ -642,28 +649,20 @@
   border-radius: 0 0 12px 12px !important;
   border-top: none !important;
 }
-.cleanshot-floating-ui[data-side="top"] .cleanshot-floating-badge::before {
-  border-radius: 0 0 12px 12px !important;
-  top: 0 !important;
-}
 
 /* Bottom side: flat bottom edge, rounded top edge */
 .cleanshot-floating-ui[data-side="bottom"] .cleanshot-floating-badge {
   border-radius: 12px 12px 0 0 !important;
   border-bottom: none !important;
 }
-.cleanshot-floating-ui[data-side="bottom"] .cleanshot-floating-badge::before {
-  border-radius: 12px 12px 0 0 !important;
-  bottom: 0 !important;
-}
 
 /* Hover effect with sliding out drawer feel */
 .cleanshot-floating-badge:hover {
-  background: rgba(18, 18, 22, 0.85) !important;
+  background: rgba(15, 15, 18, 0.85) !important;
   border-color: rgba(255, 255, 255, 0.28) !important;
   box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.55),
-    inset 0 1px 1px rgba(255, 255, 255, 0.25) !important;
+    0 8px 24px rgba(0, 0, 0, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.2) !important;
 }
 
 .cleanshot-floating-ui[data-side="right"]:not(.cleanshot-dragging) .cleanshot-floating-badge:hover {
@@ -681,18 +680,11 @@
 
 .cleanshot-floating-ui.cleanshot-dragging .cleanshot-floating-badge {
   cursor: grabbing !important;
-  background: rgba(99, 102, 241, 0.25) !important;
-  border-color: #6366f1 !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
   border-radius: 9999px !important;
-  border-right: 1px solid #6366f1 !important;
-  border-left: 1px solid #6366f1 !important;
-}
-.cleanshot-floating-ui.cleanshot-dragging .cleanshot-floating-badge::before {
-  border-radius: 9999px !important;
-  top: -1px !important;
-  left: -1px !important;
-  right: -1px !important;
-  bottom: -1px !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.2) !important;
 }
 
 /* Grip dots */

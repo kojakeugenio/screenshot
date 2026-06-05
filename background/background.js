@@ -19,37 +19,10 @@ function removeStorageData(keys) {
   });
 }
 
-let creatingOffscreenDocument;
-async function ensureOffscreenDocument() {
-  if (creatingOffscreenDocument) {
-    await creatingOffscreenDocument;
-    return;
-  }
-  
-  const hasDocument = await new Promise(async (resolve) => {
-    if (chrome.offscreen.hasDocument) {
-      resolve(await chrome.offscreen.hasDocument());
-      return;
-    }
-    const contexts = await chrome.runtime.getContexts({
-      contextTypes: ['OFFSCREEN_DOCUMENT']
-    });
-    resolve(contexts.length > 0);
-  });
 
-  if (hasDocument) return;
-
-  creatingOffscreenDocument = chrome.offscreen.createDocument({
-    url: 'offscreen/offscreen.html',
-    reasons: ['DOM_PARSER'],
-    justification: 'Run Tesseract OCR on captured images offline'
-  });
-  await creatingOffscreenDocument;
-  creatingOffscreenDocument = null;
-}
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.action === 'capture-area' || message.action === 'capture-ocr' || message.action === 'record-area') {
+  if (message.action === 'capture-area' || message.action === 'record-area') {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (!tabs[0]) return;
       const tabId = tabs[0].id;
@@ -77,10 +50,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
               chrome.tabs.sendMessage(tabId, {
                 action: 'start-area-capture',
                 screenshotUrl: screenshotUrl,
-                isOcr: message.action === 'capture-ocr',
                 isRecord: message.action === 'record-area',
                 delay: message.delay
-              });
+              }, () => { const err = chrome.runtime.lastError; });
             });
           }, 60);
         });
@@ -119,7 +91,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                   chrome.tabs.sendMessage(tabId, {
                     action: 'show-quick-access',
                     imageUrl: screenshotUrl
-                  });
+                  }, () => { const err = chrome.runtime.lastError; });
                 });
               } else {
                 // Fallback path: Open directly in editor since content overlay is restricted
@@ -173,10 +145,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
               chrome.tabs.sendMessage(tabId, {
                 action: 'start-area-capture',
                 screenshotUrl: screenshotUrl,
-                isOcr: false,
                 isScroll: true,
                 delay: message.delay
-              });
+              }, () => { const err = chrome.runtime.lastError; });
             });
           }, 60);
         });
@@ -202,7 +173,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           const err = chrome.runtime.lastError;
           setTimeout(() => {
             handleDelayAndCapture(tabId, message.delay, () => {
-              chrome.tabs.sendMessage(tabId, { action: 'start-fullpage-capture' });
+              chrome.tabs.sendMessage(tabId, { action: 'start-fullpage-capture' }, () => {
+                const err = chrome.runtime.lastError;
+              });
             });
           }, 60);
         });
@@ -224,7 +197,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           return;
         }
         handleDelayAndCapture(tabId, message.delay, () => {
-          chrome.tabs.sendMessage(tabId, { action: 'start-screen-record' });
+          chrome.tabs.sendMessage(tabId, { action: 'start-screen-record' }, () => {
+            const err = chrome.runtime.lastError;
+          });
         });
       });
     });
@@ -445,26 +420,57 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         y: message.y,
         w: message.w,
         h: message.h,
-        isOcr: message.isOcr,
         isScroll: message.isScroll,
         isRecord: message.isRecord
-      });
+      }, () => { const err = chrome.runtime.lastError; });
     });
   }
-
-  else if (message.action === 'perform-ocr') {
+  
+  else if (message.action === 'recording-started') {
     (async () => {
-      try {
-        await ensureOffscreenDocument();
-        const response = await chrome.runtime.sendMessage({
-          action: 'perform-ocr',
-          imageUrl: message.imageUrl
-        });
-        sendResponse(response);
-      } catch (err) {
-        console.error('CleanShot BG: OCR Background error:', err);
-        sendResponse({ status: 'error', error: err.message || String(err) });
+      const tabId = sender.tab ? sender.tab.id : null;
+      if (tabId) {
+        const activeRecording = {
+          tabId: tabId,
+          startTime: message.startTime,
+          cropRect: message.cropRect
+        };
+        await setStorageData({ activeRecording: activeRecording });
+        sendResponse({ status: 'ok' });
+      } else {
+        sendResponse({ status: 'no-tab' });
       }
+    })();
+    return true;
+  }
+  
+  else if (message.action === 'recording-stopped-cleanup') {
+    (async () => {
+      await removeStorageData(['activeRecording']);
+      sendResponse({ status: 'ok' });
+    })();
+    return true;
+  }
+  
+  else if (message.action === 'stop-recording') {
+    (async () => {
+      const activeRec = await getStorageData('activeRecording');
+      if (activeRec && activeRec.tabId) {
+        chrome.tabs.sendMessage(activeRec.tabId, { action: 'trigger-stop-recording' }, () => {
+          const err = chrome.runtime.lastError;
+        });
+        sendResponse({ status: 'ok' });
+      } else {
+        sendResponse({ status: 'no-active-recording' });
+      }
+    })();
+    return true;
+  }
+  
+  else if (message.action === 'check-recording-state') {
+    (async () => {
+      const activeRec = await getStorageData('activeRecording');
+      sendResponse({ activeRecording: activeRec });
     })();
     return true;
   }
@@ -589,13 +595,14 @@ function showNotification(title, message) {
   });
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
   // Clean up any stale screenshot data on install/update
   chrome.storage.local.remove([
     'scrollCaptureSession',
     'fullpageCaptureSession',
     'activeCaptureSession',
-    'pendingScreenshot'
+    'pendingScreenshot',
+    'activeRecording'
   ]);
 
   chrome.storage.local.get(['floatingUiEnabled'], (result) => {
@@ -603,4 +610,48 @@ chrome.runtime.onInstalled.addListener(() => {
       chrome.storage.local.set({ floatingUiEnabled: true });
     }
   });
+
+  if (details && details.reason === 'install') {
+    chrome.tabs.create({ url: chrome.runtime.getURL('onboarding/onboarding.html') });
+  }
 });
+
+// Sync recording HUD when a tab becomes active
+chrome.tabs.onActivated.addListener((activeInfo) => {
+  const tabId = activeInfo.tabId;
+  syncRecordingHudForTab(tabId);
+});
+
+// Sync recording HUD when a tab is updated (e.g. navigation complete)
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status === 'complete') {
+    syncRecordingHudForTab(tabId);
+  }
+});
+
+// Clean up recording state if the capturing tab is closed
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  const activeRec = await getStorageData('activeRecording');
+  if (activeRec && activeRec.tabId === tabId) {
+    await removeStorageData(['activeRecording']);
+  }
+});
+
+// Helper function to check recording state and send status to content script
+async function syncRecordingHudForTab(tabId) {
+  const activeRec = await getStorageData('activeRecording');
+  if (!activeRec) return;
+
+  // Ensure content script is running on the tab before sending the message
+  ensureContentScript(tabId, (success) => {
+    if (success) {
+      chrome.tabs.sendMessage(tabId, {
+        action: 'sync-recording-state',
+        activeRecording: activeRec
+      }, () => {
+        // Suppress errors if the channel closed (e.g., restricted page)
+        const err = chrome.runtime.lastError;
+      });
+    }
+  });
+}
